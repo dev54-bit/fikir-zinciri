@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<!-- viewport-fit=cover + safe-area: iPhone çentiği ve alt çubuğu içeriği kesmesin -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Neden → Sonuç → Çözüm</title>
+<meta name="description" content="Fikirleri neden → sonuç → çözüm olarak yaz, ortak noktalarını haritada gör.">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="./manifest.webmanifest">
+<!-- iOS ana ekrana eklenince tarayıcı çubuğu olmadan açılsın -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fikir Zinciri">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1e222d; --text:#e8eaf0; --dim:#8b93a5;
+    --border:#272c39; --accent:#7aa2f7;
+    --cause:#f7768e; --cause-bg:rgba(247,118,142,.09);
+    --effect:#e0af68; --effect-bg:rgba(224,175,104,.09);
+    --sol:#9ece6a; --sol-bg:rgba(158,206,106,.09);
+    --gap:rgba(139,147,165,.06);
+  }
+  [data-theme="light"]{
+    --bg:#f6f7fa; --panel:#fff; --panel2:#eef0f5; --text:#191c24; --dim:#6b7284;
+    --border:#e0e4ed; --accent:#3b6ee0;
+    --cause:#c93f58; --cause-bg:rgba(201,63,88,.07);
+    --effect:#b47b23; --effect-bg:rgba(180,123,35,.08);
+    --sol:#4f8b32; --sol-bg:rgba(79,139,50,.08);
+    --gap:rgba(0,0,0,.03);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);
+  }
+  #app{display:grid;grid-template-columns:1fr 300px;height:100vh}
+  #main{overflow-y:auto;padding:22px 26px 80px}
+  #side{background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;padding:18px 16px}
+
+  header{display:flex;align-items:baseline;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;letter-spacing:-.3px}
+  .sub{color:var(--dim);font-size:12.5px;margin:0 0 18px}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);
+     font-weight:600;margin:24px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  #side h2:first-child{margin-top:0}
+
+  input,textarea,select,button{font:inherit;color:inherit}
+  input,textarea,select{
+    background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:8px 10px;outline:none;width:100%;
+  }
+  input:focus,textarea:focus{border-color:var(--accent)}
+  ::placeholder{color:var(--dim)}
+  button, a.btn{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:7px 12px;cursor:pointer;transition:.12s;white-space:nowrap}
+  a.btn{display:inline-block;text-decoration:none;color:var(--text)}
+  button:hover, a.btn:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary, a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover, a.btn.primary:hover{filter:brightness(1.12);color:#fff}
+  button.sm{padding:4px 9px;font-size:12px}
+  button.danger:hover{border-color:var(--cause);color:var(--cause)}
+
+  /* hızlı ekleme */
+  #add{background:var(--panel);border:1px solid var(--border);border-radius:12px;
+       padding:14px;margin-bottom:18px}
+  #add .qrow{display:flex;gap:8px}
+  #add .hint{color:var(--dim);font-size:11.5px;margin-top:8px;line-height:1.6}
+  #add code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:11px}
+  #more{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #more.on{display:grid}
+
+  /* filtreler */
+  #filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  #filters input{width:190px}
+  #filters select{width:auto}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;font-size:12.5px;padding:7px 12px;background:transparent}
+  .seg button.on{background:var(--accent);color:#fff}
+  .seg button.on:hover{color:#fff}
+
+  /* zincir kartı */
+  .group-h{font-size:12px;color:var(--dim);margin:22px 0 9px;display:flex;gap:8px;align-items:center}
+  .group-h::after{content:"";flex:1;height:1px;background:var(--border)}
+  .chain{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:0;margin-bottom:10px;overflow:hidden;position:relative;transition:.12s;
+  }
+  .chain:hover{border-color:var(--dim)}
+  .chain.sel{border-color:var(--accent)}
+  .chain .bar{position:absolute;left:0;top:0;bottom:0;width:3px}
+  .cells{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr;align-items:stretch;cursor:pointer}
+  .cell{padding:13px 14px 12px}
+  .cell .lbl{font-size:9.5px;letter-spacing:1px;font-weight:700;text-transform:uppercase;display:block;margin-bottom:5px}
+  .cell .txt{font-size:14px;line-height:1.4}
+  .c-cause{background:var(--cause-bg)} .c-cause .lbl{color:var(--cause)}
+  .c-effect{background:var(--effect-bg)} .c-effect .lbl{color:var(--effect)}
+  .c-sol{background:var(--sol-bg)} .c-sol .lbl{color:var(--sol)}
+  .cell.blank{background:var(--gap)}
+  .cell.blank .txt{color:var(--dim);font-style:italic;font-size:13px}
+  .cell.blank .lbl{opacity:.45}
+  .auto-pill{border:1px dashed var(--accent);color:var(--accent);border-radius:20px;
+    padding:2px 9px;font-size:11px}
+  .edit .sug{color:var(--dim);font-style:italic;border-style:dashed;border-color:var(--accent)}
+  .sug-src{grid-column:1/-1;font-size:11.5px;color:var(--accent);min-height:16px}
+  .toggle{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);
+    cursor:pointer;user-select:none;margin-top:8px}
+  .toggle input{width:auto;margin:0}
+  .arrow{display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:15px}
+  .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+        padding:9px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--dim)}
+  .meta .note{flex-basis:100%;color:var(--dim);font-style:italic;line-height:1.5}
+  .meta .warn{color:var(--effect);font-style:normal}
+  .pill{border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:11px;cursor:pointer}
+  .pill:hover{border-color:var(--accent);color:var(--accent)}
+  .pill.sector{font-weight:600}
+  .score{margin-left:auto;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .bridge{color:var(--accent);font-style:normal}
+
+  /* düzenleme */
+  .edit{padding:14px;display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--border)}
+  .edit .full{grid-column:1/-1}
+  .edit label{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);
+              display:block;margin-bottom:4px;font-weight:600}
+  .edit .acts{grid-column:1/-1;display:flex;gap:8px}
+
+  /* yan panel */
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);
+    border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11.5px;
+    cursor:pointer;margin:0 4px 5px 0;transition:.12s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip .n{color:var(--dim);font-size:10px}
+  .chip.on .n{color:rgba(255,255,255,.85)}
+  .stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+  .stat:last-child{border:none}
+  .stat b{font-variant-numeric:tabular-nums}
+  .bcard{border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:7px;font-size:12.5px;line-height:1.55}
+  .bcard .s{color:var(--dim)}
+  .bcard em{color:var(--accent);font-style:normal;font-weight:600}
+  .empty{color:var(--dim);font-size:12px;font-style:italic}
+  .side-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .side-acts button{flex:1;font-size:11.5px;padding:6px 8px}
+
+  @media(max-width:1080px){
+    #app{grid-template-columns:1fr;height:auto}
+    #side{border-left:none;border-top:1px solid var(--border)}
+    body{height:auto}
+  }
+  @media(max-width:720px){
+    .cells{grid-template-columns:1fr}
+    .arrow{padding:2px 0}
+    .arrow span{transform:rotate(90deg);display:inline-block}
+    .edit{grid-template-columns:1fr}
+    #main{padding:16px}
+  }
+  /* ================= bağlantı haritası görünümü ================= */
+  #mapview{display:none;grid-template-columns:290px 1fr 270px;height:100vh}
+  body.map #mapview{display:grid}
+  body.map #app{display:none}
+
+  #mapview aside{background:var(--panel);overflow-y:auto;padding:14px}
+  #mapview #m-left{border-right:1px solid var(--border)}
+  #mapview #m-right{border-left:1px solid var(--border)}
+  #mapview #m-stage{position:relative;overflow:hidden}
+  /* touch-action:none olmadan tarayıcı parmağı sayfa kaydırma sanır, tuvale hiç gelmez */
+  #mapview canvas{display:block;width:100%;height:100%;cursor:grab;
+    touch-action:none;-webkit-user-select:none;user-select:none}
+  #mapview canvas.grabbing{cursor:grabbing}
+  #mapview canvas.linking{cursor:crosshair}
+
+  #mapview h1{font-size:15px;margin:0 0 2px}
+  #mapview .row{display:flex;gap:6px;flex-wrap:wrap}
+  #mapview .row>button{flex:1;font-size:12px;padding:5px 6px}
+  #mapview .row>a.btn{flex:1;font-size:12px;padding:5px 6px;text-align:center}
+
+  #mapview .mcard{background:var(--panel2);border:1px solid var(--border);border-radius:9px;
+    padding:9px 10px;margin-bottom:6px;cursor:pointer;transition:.12s}
+  #mapview .mcard:hover{border-color:var(--accent)}
+  #mapview .mcard.sel{border-color:var(--accent);background:var(--accent-soft)}
+  #mapview .mcard .t{font-weight:600;display:flex;align-items:center;gap:6px;font-size:13px}
+  #mapview .mcard .m{color:var(--dim);font-size:11px;margin-top:3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mapview .dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+  #mapview .mcluster{border:1px solid var(--border);border-radius:9px;padding:9px 10px;margin-bottom:7px}
+  #mapview .mcluster .h{font-size:11px;color:var(--dim);margin-bottom:5px;
+    display:flex;justify-content:space-between}
+  #mapview .mcluster .names{font-size:12.5px;line-height:1.5}
+  #mapview .mcluster .common{margin-top:6px;font-size:11px;color:var(--accent)}
+
+  #mapview .chaincell{background:var(--panel2);border:1px solid var(--border);border-radius:8px;
+    padding:7px 9px;margin-bottom:5px}
+  #mapview .chaincell .cl{font-size:9px;letter-spacing:1px;font-weight:700;display:block;margin-bottom:3px}
+  #mapview .chaincell .cv{font-size:12.5px;line-height:1.4}
+  #mapview .chaincell .cv.bos{color:var(--dim);font-style:italic}
+
+  #mapview .linkrow{display:flex;gap:5px;align-items:center;margin-bottom:5px}
+  #mapview .linkrow input{margin:0;font-size:12px;padding:5px 7px}
+  #mapview .linkrow .x{flex:none;padding:4px 8px;font-size:12px}
+
+  #mapview .hint{font-size:11px;color:var(--dim);line-height:1.5;margin-top:6px}
+  #mapview .toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);
+    margin-bottom:8px;cursor:pointer;user-select:none}
+  #mapview .toggle input{width:auto;margin:0}
+
+  #m-hud{position:absolute;left:14px;bottom:12px;font-size:11.5px;color:var(--dim);pointer-events:none}
+  #m-hud .box{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:5px 9px}
+  #m-tools{position:absolute;right:14px;top:12px;display:flex;gap:6px}
+  #m-tools button{background:var(--panel);font-size:12px}
+  #m-banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);
+    background:var(--accent);color:#fff;padding:6px 14px;border-radius:20px;
+    font-size:12.5px;font-weight:600;display:none}
+  #m-banner.on{display:block}
+
+  @media(max-width:1000px) and (min-width:761px){
+    #mapview{grid-template-columns:1fr;grid-template-rows:auto 60vh auto;height:auto}
+    body.map{overflow:auto}
+    #mapview #m-left,#mapview #m-right{border:none;border-bottom:1px solid var(--border)}
+    #mapview #m-stage{height:60vh}
+  }
+
+  /* ---- telefon: tuval tam ekran, paneller alt sayfa ---- */
+  #m-mobilebar{display:none}
+  @media(max-width:760px){
+    body.map{overflow:hidden}
+    #mapview{display:block;position:relative;height:100vh;height:100dvh}
+    #mapview #m-stage{position:absolute;inset:0;height:auto}
+
+    #mapview aside{
+      position:absolute;left:0;right:0;bottom:0;z-index:6;
+      max-height:66%;border:none;border-top:1px solid var(--border);
+      border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.45);
+      transform:translateY(102%);transition:transform .22s ease;
+      padding:16px 14px calc(78px + env(safe-area-inset-bottom));
+      overscroll-behavior:contain;
+    }
+    #mapview aside.acik{transform:none}
+    /* sayfa tutamacı */
+    #mapview aside::before{content:"";position:sticky;top:-6px;display:block;
+      width:40px;height:4px;border-radius:2px;background:var(--border);margin:-6px auto 10px}
+
+    #m-tools{top:calc(10px + env(safe-area-inset-top));right:10px;gap:5px}
+    #m-tools button{font-size:11px;padding:6px 9px}
+    #m-hud{display:none}
+    #mapview #m-back{display:none}       /* alt çubuktaki ← yerine geçiyor */
+
+    #m-mobilebar{
+      display:flex;gap:8px;position:absolute;z-index:7;
+      left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    }
+    #m-mobilebar button{
+      flex:1;background:var(--panel);border:1px solid var(--border);
+      padding:11px 8px;font-size:13px;font-weight:600;
+      box-shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+    #m-mobilebar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    #m-mobilebar #m-back2{flex:0 0 52px}
+  }
+
+  /* telefonda zincir görünümü */
+  @media(max-width:760px){
+    #app{grid-template-columns:1fr;height:auto}
+    #side{border-left:none;border-top:1px solid var(--border)}
+    #main{padding:14px 14px 40px}
+    header h1{font-size:17px}
+    #tools{gap:5px}
+    #tools button, #tools a.btn{font-size:12px;padding:6px 9px}
+    #add .qrow{flex-wrap:wrap}
+    #add .qrow input{flex:1 1 100%}
+    #filters input{width:100%}
+    .cells{grid-template-columns:1fr}
+  }
+
+  @media print{
+    #side,#add,#filters,.edit,#tools{display:none!important}
+    body,#main{overflow:visible;height:auto}
+    #app{display:block}
+    .chain{break-inside:avoid;border:1px solid #ccc}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="main">
+    <header>
+      <h1>Neden → Sonuç → Çözüm</h1>
+      <div id="tools" style="margin-left:auto;display:flex;gap:6px">
+        <button class="sm primary" id="btn-harita">Bağlantı haritası →</button>
+        <button class="sm" id="btn-theme">Tema</button>
+        <button class="sm" id="btn-print">Yazdır</button>
+      </div>
+    </header>
+    <p class="sub">Her fikir tek satırda: neyin nedeni, neye yol açıyor, sen ne satıyorsun. Boş kalan kutu, düşünmediğin yerdir.</p>
+
+    <div id="add">
+      <div class="qrow">
+        <input id="q" placeholder="bilgi fazlalığı -> karar kalitesi düşer -> yol haritası satmak  @Danışmanlık #gürültü" autocomplete="off">
+        <button class="primary" id="btn-add">Ekle</button>
+        <button id="btn-more">Alanlar</button>
+      </div>
+      <div id="more">
+        <input id="f-sector" placeholder="Sektör" list="dl-sectors">
+        <input id="f-tags" placeholder="Etiketler (virgülle)" list="dl-tags">
+        <input id="f-note" class="full" placeholder="Not — aklına takılan, cevaplanmamış soru">
+      </div>
+      <datalist id="dl-sectors"></datalist>
+      <datalist id="dl-tags"></datalist>
+      <div class="hint">
+        <code>-&gt;</code> ile ayır, ya da tek kelime yaz — kalan kutuları uygulama doldursun.
+        <code>@Sektör</code> ve <code>#etiket</code> satır içinde çalışır.
+        <label class="toggle"><input type="checkbox" id="auto" checked> Boş kutuları otomatik doldur</label>
+      </div>
+    </div>
+
+    <div id="filters">
+      <input id="search" placeholder="Ara..." autocomplete="off">
+      <div class="seg" id="seg-state">
+        <button data-v="all" class="on">Hepsi</button>
+        <button data-v="full">Tam zincir</button>
+        <button data-v="partial">Eksik</button>
+      </div>
+      <select id="grp">
+        <option value="state">Olgunluğa göre grupla</option>
+        <option value="sector">Sektöre göre grupla</option>
+        <option value="none">Gruplama yok</option>
+      </select>
+      <span id="active-filter" style="color:var(--dim);font-size:12px"></span>
+    </div>
+
+    <div id="board"></div>
+  </div>
+
+  <aside id="side">
+    <h2>Durum</h2>
+    <div id="stats"></div>
+    <div class="side-acts">
+      <button class="sm" id="btn-export">Dosyaya aktar</button>
+      <button class="sm" id="btn-import">Dosyadan al</button>
+    </div>
+    <div class="side-acts" style="margin-top:6px">
+      <button class="sm" id="btn-copy">Panoya kopyala</button>
+      <button class="sm" id="btn-paste">Panodan al</button>
+    </div>
+    <div class="side-acts" style="margin-top:6px">
+      <button class="sm danger" id="btn-clear">Sıfırla</button>
+    </div>
+    <div class="hint" style="font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5">
+      Telefona taşımak için: burada <b>Panoya kopyala</b>, telefonda <b>Panodan al</b>.
+      Notlar cihazında durur, hiçbir sunucuya gitmez.
+    </div>
+    <input type="file" id="file-in" accept=".json" style="display:none">
+
+    <h2>Tekrar eden kalıplar</h2>
+    <div id="tags"></div>
+
+    <h2>Zincir köprüleri</h2>
+    <div id="bridges"></div>
+
+    <h2>Sektörler</h2>
+    <div id="sectors"></div>
+  </aside>
+
+</div>
+
+<!-- ================= bağlantı haritası ================= -->
+<div id="mapview">
+
+  <aside id="m-left">
+    <h1>Fikir Bağlantıları</h1>
+    <div class="sub">Aynı etiketi paylaşan fikirler kendiliğinden bağlanır.
+      Çok bağlantılı fikirler ortada toplanır; <b>2 ve altı bağlantısı olanlar</b>
+      dış kuşağa, kesikli çerçeveyle ayrılır — henüz tamamlanmamış olanlar onlar.</div>
+
+    <button class="primary" id="m-back" style="width:100%">← Zincir görünümüne dön</button>
+
+    <h2>Seçili fikir</h2>
+    <div id="m-detail"><div class="empty">Tuvalden bir balon seç.</div></div>
+
+    <h2>Tüm fikirler <span id="m-count" style="color:var(--dim);font-weight:400"></span></h2>
+    <input id="m-search" placeholder="Ara..." autocomplete="off">
+    <div id="m-list"></div>
+
+    <h2>Görünüm</h2>
+    <div class="row">
+      <button id="m-png">PNG kaydet</button>
+      <button id="m-theme">Tema</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="m-reset">Yerleşimi sıfırla</button>
+    </div>
+    <div class="hint">Yerleşimi sıfırlamak sadece balonların yerini siler, fikirlere dokunmaz.</div>
+  </aside>
+
+  <main id="m-stage">
+    <canvas id="m-cv"></canvas>
+    <div id="m-banner"></div>
+    <div id="m-tools">
+      <button id="m-fit">Ortala</button>
+      <button id="m-shake">Yeniden diz</button>
+      <button id="m-unpin">Sabitleri çöz</button>
+    </div>
+    <div id="m-hud"><div class="box">Sürükle: taşı · Çift tık: sabiti çöz · Tekerlek: yakınlaştır · Boşluğu sürükle: kaydır</div></div>
+    <div id="m-mobilebar">
+      <button id="m-back2" title="Zincir görünümü">←</button>
+      <button id="m-tab-list">Fikirler</button>
+      <button id="m-tab-stats">Ortak noktalar</button>
+    </div>
+  </main>
+
+  <aside id="m-right">
+    <h2>Ortak noktalar</h2>
+    <label class="toggle"><input type="checkbox" id="m-optsector"> Aynı sektörü de çiz</label>
+    <div id="m-tags"></div>
+
+    <h2>Kümeler</h2>
+    <div id="m-clusters"></div>
+
+    <h2>Köprü fikirler</h2>
+    <div id="m-bridges"></div>
+  </aside>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const KEY = "neden-sonuc-cozum-v1";
+const PAL = ["#7aa2f7","#f7768e","#9ece6a","#e0af68","#bb9af7","#2ac3de","#ff9e64","#41a6b5","#d19a66","#73daca"];
+
+const norm = s => (s||"").trim().toLocaleLowerCase("tr").replace(/[.,;:!?()"']/g,"").replace(/\s+/g," ");
+const esc = s => (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const parseTags = s => [...new Set((s||"").split(",").map(t=>t.trim()).filter(Boolean))];
+
+function sectorColor(x){
+  const k = norm(x); if(!k) return "#6b7284";
+  let h=0; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0;
+  return PAL[h%PAL.length];
+}
+
+/* ---------------- notlardan düzenlenmiş başlangıç verisi ---------------- */
+/* Yayin surumu bos baslar: kimsenin fikirleri kaynak koda gomulu gelmez.
+   Kendi notlarini 'Panodan al' ya da 'Dosyadan al' ile yukle. */
+const SEED = { seq: 1, items: [] };
+
+/* ---------------- öneri motoru ----------------
+   Tek kutuya yazınca kalanları doldurur. Sırayla bakar:
+   1) kalıp kütüphanesi (aşağısı senin notlarından türetildi)
+   2) kendi mevcut zincirlerin
+   3) tez şablonu — sistemik neden / bireysel kusur / dışarıdan yapı  */
+const PATTERNS = [
+ {guclu:["obezite","şişmanlık"], zayif:["kilo","zayıflama"],
+  sector:"Sağlık", tags:["bireysel kusur miti","irade","davranış değişimi"],
+  cause:"Gıda ortamı ve hareketsiz yaşam, kişisel irade sorunu olarak görülüyor",
+  effect:"Obezite", solution:"Dışarıdan hesap verme kuran koçluk"},
+
+ {guclu:["dikkat","odak","konsantrasyon","bildirim"], zayif:["telefon","ekran","bağımlılık"],
+  sector:"Dikkat", tags:["bireysel kusur miti","irade","dikkat"],
+  cause:"Telefon ve bildirim tasarımı dikkati parçalıyor",
+  effect:"Dikkat kaybı — kişi bunu kendi iradesizliği sanıyor",
+  solution:"Ortamı değiştiren odak sistemi (irade değil, mimari)"},
+
+ {guclu:["yalnızlık","sosyalleşme"], zayif:["yalnız","sosyal","arkadaş"],
+  sector:"İlişkiler", tags:["bireysel kusur miti","koçluk"],
+  cause:"Topluluk yapıları çözüldü, 'sosyalleşme becerisi eksikliği' sanılıyor",
+  effect:"Yalnızlık", solution:"İlişki koçluğu / yapılandırılmış buluşma formatı"},
+
+ {guclu:["uyku","uykusuzluk"], zayif:["yorgunluk"],
+  sector:"Sağlık", tags:["bireysel kusur miti","uyku"],
+  cause:"7/24 çalışma ve ekran düzeni, 'geç yatıyorsun' suçlamasına dönüşüyor",
+  effect:"Uyku yoksunluğu", solution:"Uyku ortamını değiştiren ürün veya rutin"},
+
+ {guclu:["bilgi fazlalığı","bilgi kirliliği","gürültü","karar kalitesi"], zayif:["karar","seçenek"],
+  sector:"Danışmanlık", tags:["dikkat","karar","gürültü","yol haritası"],
+  cause:"Dikkat kaybı ve bilgi fazlalığı", effect:"Karar kalitesinin düşmesi",
+  solution:"Yol haritası satmak — gürültüyü azaltıp tek bir yol göstermek"},
+
+ {guclu:["alışkanlık","rutin"], zayif:["süreklilik","disiplin"],
+  sector:"Yazılım", tags:["irade","alışkanlık","koçluk"],
+  cause:"İrade tek başına yetmiyor, dışarıdan yapı yok",
+  effect:"Başlanan işler yarım kalıyor", solution:"Alışkanlık takip / hesap verme uygulaması"},
+
+ {guclu:["koçluk","mentorluk"], zayif:["koç","mentor","danışman"],
+  sector:"Koçluk", tags:["koçluk","davranış değişimi"],
+  cause:"İnsan ne yapacağını biliyor ama tek başına sürdüremiyor",
+  effect:"Girişilen değişim birkaç haftada bırakılıyor",
+  solution:"Hesap veren, program değil takip satan koçluk"},
+
+ {guclu:["google review","review","yorum","itibar"], zayif:["puan","google","değerlendirme"],
+  sector:"Yerel işletme", tags:["yerel işletme","itibar","B2B"],
+  cause:"Yerel işletmeler görünürlüğü şansa bırakıyor",
+  effect:"Az ve düşük puan → arama sonuçlarında geriye düşme",
+  solution:"Tek dokunuşla yorum toplatan QR/NFC kart"},
+
+ {guclu:["qr","sticker"], zayif:["kafe","restoran","masa"],
+  sector:"Yerel işletme", tags:["yerel işletme","itibar","B2B"],
+  cause:"Memnun müşteri yorum bırakmıyor, memnuniyetsiz bırakıyor",
+  effect:"Puan ortalaması gerçeği yansıtmıyor",
+  solution:"Masaya konan QR kart / sticker ile yorum toplama"},
+
+ {guclu:["akıllı ev","sesli komut","klima","otomasyon"], zayif:["cam","kapı","ışık","enerji"],
+  sector:"Akıllı ev", tags:["otomasyon","enerji"],
+  cause:"Ev cihazları birbirinden habersiz çalışıyor",
+  effect:"Enerji israfı ve sürekli manuel müdahale",
+  solution:"Cihazları senkronize eden tek entegrasyon"},
+
+ {guclu:["buz","yoğuşma","bardak altı","altlık"], zayif:["soğuk içecek","bardak","terleme"],
+  sector:"Fiziksel ürün", tags:["ev","yaz"],
+  cause:"Sıcak günde soğuk içecek yoğuşma yapıyor, buz hızla eriyor",
+  effect:"Masa ve altlık ıslanıyor, içecek sulanıyor",
+  solution:"Yoğuşmayı tutan ve erimeyi yavaşlatan bardak/altlık"},
+
+ {guclu:["çarşaf","nevresim"], zayif:["yatak","yorgan"],
+  sector:"Fiziksel ürün", tags:["bireysel kusur miti","irade","ev"],
+  cause:"'Yatak toplamak' irade ve disiplin işi sanılıyor",
+  effect:"Yatak hiç toplanmıyor, gün dağınık başlıyor",
+  solution:"Kendi toplanan / dağılmayan çarşaf — iradeyi değil nesneyi değiştir"},
+
+ {guclu:["ocak","pişirme"], zayif:["mutfak","yemek","sıcaklık","derece"],
+  sector:"Fiziksel ürün", tags:["mutfak"],
+  cause:"Ocakta sıcaklık göz kararı ayarlanıyor",
+  effect:"Yemek tutturulamıyor, aynı sonuç tekrar edilemiyor",
+  solution:"Sıcaklığı gösteren ocak ya da ocağa takılan ölçer"},
+
+ // "izleme listesi" bilerek yok: film/dizi listesi de aynı adı taşıyor
+ {guclu:["borsa","hisse","kripto","indikatör","portföy","yatırım"], zayif:["piyasa","trading"],
+  sector:"Finans", tags:["yatırım","gürültü"],
+  cause:"Yatırımcı sonsuz veri ve sinyal içinde boğuluyor",
+  effect:"Karar kalitesi düşüyor, işlem sayısı artıyor",
+  solution:"Sinyal değil, tek sayfalık karar çerçevesi sat"},
+
+ // bare "ai" yok: "aile", "ait" gibi kelimeleri yakalıyordu
+ {guclu:["yapay zeka","otomatikleştirme"], zayif:["maliyet","verimlilik"],
+  sector:"B2B", tags:["B2B","yapay zeka"],
+  cause:"Şirketler tekrar eden işlere insan saati harcıyor",
+  effect:"Yüksek operasyon maliyeti, yavaş süreç",
+  solution:"Tek bir süreci uçtan uca otomatikleştiren AI çözümü"},
+
+ // "kanal" zayıf anahtardan çıkarıldı: tek başına konuyu belirlemiyor, yanlış güven veriyordu
+ {guclu:["youtube","kurs","eğitim videosu"], zayif:["içerik","video","eğitim"],
+  sector:"İçerik", tags:["üretkenlik","gürültü"],
+  cause:"İnsanlar yapmak yerine ilerleme hissi arıyor",
+  effect:"İzlemek yapmanın yerine geçiyor",
+  solution:"Kısa, sonuç ürettiren, izlenmesi bitince iş çıkaran içerik"},
+
+ {guclu:["oyun","motosiklet"], zayif:["pov","mobil"],
+  sector:"Oyun", tags:["oyun"],
+  cause:"Kısa boşluklarda anında akışa girecek bir şey aranıyor",
+  effect:"Oyuncu ilk iki dakikada sıkılıp bırakıyor",
+  solution:"Tek dokunuşla akışa sokan POV sürüş oyunu"},
+
+ // oncelik: konuyu belirleyen kalıp, biçimi belirleyen kalıba (youtube/video) üstün gelsin
+ {guclu:["çocuk","ebeveyn"], zayif:["anne","baba"], oncelik:1,
+  sector:"Çocuk", tags:["çocuk","ekran","içerik"],
+  cause:"Ebeveyn ilgilenmek yerine kolaya kaçıp ekran veriyor",
+  effect:"Çocuk rastgele, kalitesiz ve sonu gelmeyen içerikte kalıyor",
+  solution:"Süresi ve sonu belli, seçilmiş çocuk içeriği"}
+];
+
+// Türkçe ekleri yutmak için ilk 4 harften gövde çıkar: "kart" ≈ "kartı" ≈ "kartlar"
+function tokens(s){
+  return norm(s).split(/[^a-zçğıöşü0-9]+/).filter(w=>w.length>=4).map(w=>w.slice(0,4));
+}
+
+// Kullanıcının yazdığı metin, önerinin hangi kutusuna en çok benziyor?
+function anchorField(s, seed){
+  const tk = new Set(tokens(seed));
+  let best = null, sc = 0;
+  ["cause","effect","solution"].forEach(f=>{
+    let c = 0; tokens(s[f]||"").forEach(w=>{ if(tk.has(w)) c++; });
+    if(c > sc){ sc = c; best = f; }
+  });
+  // hiçbir kutuya benzemiyorsa: sorunu tanımlanmamış bir fikirdir → çözüm kutusu
+  return best || "solution";
+}
+
+function suggest(seed){
+  const t = norm(seed);
+  if(t.length < 3) return null;
+
+  // 1) kalıp kütüphanesi
+  // Anahtar tam kelime (ya da kelime başı) olarak aranır; düz substring değil.
+  // Yoksa "ai" → "aile", "cam" → "camia" gibi yanlış eşleşmeler oluyordu.
+  const kelimeler = t.split(/[^a-zçğıöşü0-9]+/).filter(Boolean);
+  const anahtarVar = k => k.indexOf(" ") >= 0
+    ? t.includes(k)                                   // çok kelimeli: olduğu gibi ara
+    : kelimeler.some(w => w === k || w.startsWith(k)); // tek kelime: Türkçe ekleri yut
+
+  let p = null, ps = 0;
+  PATTERNS.forEach(x=>{
+    let g = 0, z = 0;
+    (x.guclu||[]).forEach(k=>{ if(anahtarVar(k)) g++; });
+    (x.zayif||[]).forEach(k=>{ if(anahtarVar(k)) z++; });
+    // tek bir zayıf anahtar emin olmak için yetmez — en az iki zayıf ya da bir güçlü
+    if(!(g >= 1 || z >= 2)) return;
+    // oncelik: konu kalıbı (çocuk) biçim kalıbını (youtube) yensin
+    const sc = g*10 + z + (x.oncelik||0)*5;
+    if(sc > ps){ ps = sc; p = x; }
+  });
+  if(p) return {cause:p.cause, effect:p.effect, solution:p.solution,
+                sector:p.sector, tags:p.tags.slice(),
+                src:"kalıp: "+((p.guclu&&p.guclu[0]) || (p.zayif&&p.zayif[0]) || "?")};
+
+  // 2) kendi zincirlerin
+  const tk = new Set(tokens(seed));
+  const seedN = tk.size || 1;
+  let best = null, bs = 0;
+  S.items.forEach(it=>{
+    const gorulen = new Set();
+    tokens([it.cause,it.effect,it.solution].join(" ")).forEach(w=>{
+      if(tk.has(w)) gorulen.add(w);          // aynı kelime iki kez sayılmasın
+    });
+    if(gorulen.size > bs){ bs = gorulen.size; best = it; }
+  });
+  // Sadece "en az 2 ortak kelime" yetmiyordu: "film dizi izleme listesi" ile
+  // "izleme listesi uygulaması" 3 kelime paylaşıp yanlış eşleşiyordu.
+  // Yazdığının çoğu örtüşmüyorsa bu senin o notun değildir.
+  if(best && bs >= 2 && bs/seedN >= 0.7)
+    return {cause:best.cause, effect:best.effect, solution:best.solution,
+            sector:best.sector, tags:(best.tags||[]).slice(),
+            src:"kendi notundan: "+(best.effect||best.solution)};
+
+  // 3) tez şablonu — metin tek kutuda kalsın, diğer ikisi soru olsun
+  const raw = seed.trim();
+  const isProduct = /uygulama|abonelik|kart|sticker|oyun|kanal|platform|cihaz|ürün|hizmet|sistem|kutu|kap\b|çarşaf|ocak|servis|yazılım|site|bot|mama|aboneli/.test(t);
+  const src = "şablon — kalıp bulunamadı, iki soruyu sen cevapla";
+  return isProduct
+    ? {cause:"Bunu gerektiren sistemik neden ne?",
+       effect:"Bu ürün yokken insanlar tam olarak ne yaşıyor?",
+       solution: raw, sector:"", tags:[], src}
+    : {cause:"Bunu ne üretiyor — sistemik bir neden mi, kişisel kusur mu?",
+       effect: raw,
+       solution:"Bu boşluğu dolduran ne satılabilir?", sector:"", tags:[], src};
+}
+
+/* ---------------- durum ---------------- */
+let S = load(), sel = null, editing = null, sugTimer = null;
+let search = "", stateF = "all", grp = "state", tagF = null, sectorF = null;
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.items)) return d; }catch(e){}
+  return JSON.parse(JSON.stringify(SEED));
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+const filled = it => (it.cause?1:0)+(it.effect?1:0)+(it.solution?1:0);
+
+/* ---------------- analiz ---------------- */
+function tagStats(){
+  const m = new Map();
+  S.items.forEach(it => (it.tags||[]).forEach(t=>{
+    const k = norm(t);
+    if(!m.has(k)) m.set(k,{label:t,ids:[]});
+    m.get(k).ids.push(it.id);
+  }));
+  return [...m.values()].filter(v=>v.ids.length>1).sort((a,b)=>b.ids.length-a.ids.length);
+}
+function sectorStats(){
+  const m = new Map();
+  S.items.forEach(it=>{ const k = it.sector||"—";
+    if(!m.has(k)) m.set(k,0); m.set(k,m.get(k)+1); });
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]);
+}
+// A'nın sonucu ≈ B'nin nedeni  →  zincirler birbirine ekleniyor
+function similar(a,b){
+  a = norm(a); b = norm(b);
+  if(!a || !b || a.length<5 || b.length<5) return false;
+  return a===b || a.includes(b) || b.includes(a);
+}
+function bridges(){
+  const out = [];
+  S.items.forEach(a => S.items.forEach(b => {
+    if(a.id===b.id) return;
+    if(a.effect && b.cause && similar(a.effect, b.cause)) out.push({a,b});
+  }));
+  return out;
+}
+function bridgeMap(){
+  const m = {};
+  bridges().forEach(({a,b})=>{ (m[a.id]=m[a.id]||[]).push(b); });
+  return m;
+}
+
+/* ---------------- görünüm ---------------- */
+function visible(){
+  const q = norm(search);
+  return S.items.filter(it=>{
+    if(stateF==="full" && filled(it)<3) return false;
+    if(stateF==="partial" && filled(it)===3) return false;
+    if(tagF && !(it.tags||[]).some(t=>norm(t)===tagF)) return false;
+    if(sectorF && norm(it.sector)!==sectorF) return false;
+    if(q){
+      const hay = norm([it.cause,it.effect,it.solution,it.sector,(it.tags||[]).join(" "),it.note].join(" "));
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function cellHTML(cls,label,text,placeholder){
+  const blank = !text;
+  return '<div class="cell '+cls+(blank?' blank':'')+'">'+
+         '<span class="lbl">'+label+'</span>'+
+         '<div class="txt">'+esc(text || placeholder)+'</div></div>';
+}
+
+function chainHTML(it, bm){
+  const n = filled(it);
+  const bs = bm[it.id] || [];
+  return '<div class="chain'+(sel===it.id?' sel':'')+'" data-id="'+it.id+'">'+
+    '<div class="bar" style="background:'+sectorColor(it.sector)+'"></div>'+
+    '<div class="cells" data-open="'+it.id+'">'+
+      cellHTML("c-cause","Neden",it.cause,"neden yazılmamış") +
+      '<div class="arrow"><span>→</span></div>' +
+      cellHTML("c-effect","Sonuç",it.effect,"sonuç yazılmamış") +
+      '<div class="arrow"><span>→</span></div>' +
+      cellHTML("c-sol","Çözüm",it.solution,"çözüm yazılmamış") +
+    '</div>'+
+    '<div class="meta">'+
+      (it.sector?'<span class="pill sector" data-sector="'+esc(norm(it.sector))+'" style="border-color:'+sectorColor(it.sector)+';color:'+sectorColor(it.sector)+'">'+esc(it.sector)+'</span>':'')+
+      (it.tags||[]).map(t=>'<span class="pill" data-tag="'+esc(norm(t))+'">'+esc(t)+'</span>').join("")+
+      (bs.length?'<span class="bridge">↳ devamı: '+bs.map(b=>esc(b.effect)).join(" · ")+'</span>':'')+
+      (it.auto?'<span class="auto-pill">✨ öneri — gözden geçir</span>':'')+
+      '<span class="score">'+n+'/3</span>'+
+      (it.note?'<span class="note'+(/çelişiyor|tekrar|aynı şey|Dikkat:/i.test(it.note)?' warn':'')+'">'+esc(it.note)+'</span>':'')+
+    '</div>'+
+    (editing===it.id ? editHTML(it) : '')+
+  '</div>';
+}
+
+function editHTML(it){
+  return '<div class="edit" data-edit="'+it.id+'">'+
+    '<div><label>Neden</label><textarea rows="2" data-f="cause">'+esc(it.cause)+'</textarea></div>'+
+    '<div><label>Sonuç</label><textarea rows="2" data-f="effect">'+esc(it.effect)+'</textarea></div>'+
+    '<div><label>Çözüm</label><textarea rows="2" data-f="solution">'+esc(it.solution)+'</textarea></div>'+
+    '<div><label>Sektör</label><input data-f="sector" list="dl-sectors" value="'+esc(it.sector)+'"></div>'+
+    '<div style="grid-column:span 2"><label>Etiketler</label><input data-f="tags" list="dl-tags" value="'+esc((it.tags||[]).join(", "))+'"></div>'+
+    '<div class="full"><label>Not</label><input data-f="note" value="'+esc(it.note)+'"></div>'+
+    '<div class="sug-src"></div>'+
+    '<div class="acts"><button class="primary" data-act="save">Kaydet</button>'+
+      '<button data-act="fill">✨ Boşları doldur</button>'+
+      '<button data-act="cancel">Kapat</button>'+
+      '<button class="danger" data-act="del" style="margin-left:auto">Sil</button></div>'+
+  '</div>';
+}
+
+function renderBoard(){
+  const items = visible(), bm = bridgeMap(), board = $("#board");
+  if(!S.items.length){
+    // ilk açılış: filtre boş değil, defter boş
+    board.innerHTML =
+      '<div style="border:1px dashed var(--border);border-radius:12px;padding:20px;line-height:1.7">'+
+      '<div style="font-weight:600;margin-bottom:8px">Defter boş. Kafandakini dökerek başla.</div>'+
+      '<div style="color:var(--dim);font-size:13px">'+
+      'Yukarıya tek satır yaz: <code>bilgi fazlalığı -&gt; karar kalitesi düşer -&gt; yol haritası satmak</code><br>'+
+      'Ya da sadece fikri yaz — <b>obezite</b> gibi — kalan kutuları uygulama doldursun.<br><br>'+
+      'Daha önce yedek aldıysan sağdaki <b>Panodan al</b> veya <b>Dosyadan al</b> ile geri yükle.'+
+      '</div></div>';
+    return;
+  }
+  if(!items.length){ board.innerHTML = '<div class="empty">Bu filtreye uyan kayıt yok.</div>'; return; }
+
+  let html = "";
+  if(grp === "none"){
+    html = items.map(it=>chainHTML(it,bm)).join("");
+  } else if(grp === "sector"){
+    const g = {};
+    items.forEach(it=>{ const k = it.sector||"Sektörsüz"; (g[k]=g[k]||[]).push(it); });
+    Object.keys(g).sort((a,b)=>g[b].length-g[a].length).forEach(k=>{
+      html += '<div class="group-h">'+esc(k)+' · '+g[k].length+'</div>' + g[k].map(it=>chainHTML(it,bm)).join("");
+    });
+  } else {
+    const full = items.filter(it=>filled(it)===3);
+    const part = items.filter(it=>filled(it)>0 && filled(it)<3).sort((a,b)=>filled(b)-filled(a));
+    if(full.length) html += '<div class="group-h">Tam zincir — neden, sonuç ve çözüm belli · '+full.length+'</div>'+full.map(it=>chainHTML(it,bm)).join("");
+    if(part.length) html += '<div class="group-h">Eksik — hangi sorunu çözdüğü yazılmamış · '+part.length+'</div>'+part.map(it=>chainHTML(it,bm)).join("");
+  }
+  board.innerHTML = html;
+}
+
+function renderSide(){
+  const total = S.items.length;
+  const full = S.items.filter(it=>filled(it)===3).length;
+  const none = S.items.filter(it=>!it.cause && !it.effect).length;
+  $("#stats").innerHTML =
+    '<div class="stat"><span>Toplam fikir</span><b>'+total+'</b></div>'+
+    '<div class="stat"><span>Tam zincir</span><b>'+full+'</b></div>'+
+    '<div class="stat"><span>Sorunu tanımlanmamış</span><b>'+none+'</b></div>'+
+    '<div class="stat"><span>Zincir köprüsü</span><b>'+bridges().length+'</b></div>';
+
+  const ts = tagStats();
+  $("#tags").innerHTML = ts.length ? ts.map(t=>
+    '<span class="chip'+(tagF===norm(t.label)?' on':'')+'" data-tag="'+esc(norm(t.label))+'">'+
+    esc(t.label)+' <span class="n">'+t.ids.length+'</span></span>').join("")
+    : '<div class="empty">Birden fazla fikirde geçen etiket yok.</div>';
+
+  const bs = bridges();
+  $("#bridges").innerHTML = bs.length ? bs.map(({a,b})=>
+    '<div class="bcard">'+esc(a.cause||"?")+' <span class="s">→</span> <em>'+esc(a.effect)+'</em>'+
+    ' <span class="s">→</span> '+esc(b.effect)+
+    '<div class="s" style="margin-top:5px">çözümler: '+esc([a.solution,b.solution].filter(Boolean).join(" / ")||"yok")+'</div></div>'
+  ).join("") : '<div class="empty">Bir zincirin sonucu başka bir zincirin nedeni olduğunda burada uzun zincir çıkar.</div>';
+
+  $("#sectors").innerHTML = sectorStats().map(([k,c])=>
+    '<span class="chip'+(sectorF===norm(k)?' on':'')+'" data-sector="'+esc(norm(k))+'" '+
+    'style="'+(sectorF===norm(k)?'':'border-color:'+sectorColor(k))+'">'+
+    esc(k)+' <span class="n">'+c+'</span></span>').join("");
+
+  const secs = [...new Set(S.items.map(i=>i.sector).filter(Boolean))].sort();
+  const tags = [...new Set(S.items.flatMap(i=>i.tags||[]))].sort();
+  $("#dl-sectors").innerHTML = secs.map(s=>'<option value="'+esc(s)+'">').join("");
+  $("#dl-tags").innerHTML = tags.map(s=>'<option value="'+esc(s)+'">').join("");
+
+  const f = [];
+  if(tagF) f.push('#'+tagF);
+  if(sectorF) f.push('@'+sectorF);
+  $("#active-filter").innerHTML = f.length ? esc(f.join(" "))+' <button class="sm" id="clr-f">temizle</button>' : "";
+  const c = $("#clr-f"); if(c) c.onclick = ()=>{ tagF=null; sectorF=null; render(); };
+}
+
+function render(){ renderBoard(); renderSide(); }
+
+/* ---------------- etkileşim ---------------- */
+$("#board").addEventListener("click", e=>{
+  const tagEl = e.target.closest("[data-tag]");
+  if(tagEl){ tagF = tagF===tagEl.dataset.tag ? null : tagEl.dataset.tag; sectorF=null; render(); return; }
+  const secEl = e.target.closest("[data-sector]");
+  if(secEl){ sectorF = sectorF===secEl.dataset.sector ? null : secEl.dataset.sector; tagF=null; render(); return; }
+
+  const act = e.target.closest("[data-act]");
+  if(act){
+    const wrap = e.target.closest("[data-edit]");
+    const it = S.items.find(x=>x.id===wrap.dataset.edit);
+    if(act.dataset.act==="save"){
+      wrap.querySelectorAll("[data-f]").forEach(el=>{
+        const f = el.dataset.f;
+        if(f==="tags") it.tags = parseTags(el.value);
+        else it[f] = el.value.trim();
+      });
+      it.auto = false;                    // gözden geçirildi
+      editing = null; save(); render();
+    } else if(act.dataset.act==="fill"){
+      const src = ["cause","effect","solution"]
+        .map(f=>wrap.querySelector('[data-f="'+f+'"]'))
+        .find(el=>el && el.value.trim() && !el.classList.contains("sug"));
+      if(src) fillFrom(src);
+    } else if(act.dataset.act==="cancel"){ editing = null; render(); }
+    else if(act.dataset.act==="del"){
+      if(confirm("Bu fikir silinsin mi?")){
+        S.items = S.items.filter(x=>x.id!==it.id); editing=null; sel=null; save(); render();
+      }
+    }
+    return;
+  }
+
+  const open = e.target.closest("[data-open]");
+  if(open){
+    const id = open.dataset.open;
+    editing = editing===id ? null : id;
+    sel = editing;
+    render();
+  }
+});
+
+// bir kutuya yazınca boş kalanları doldur
+function fillFrom(el){
+  const w = el.closest("[data-edit]"); if(!w) return;
+  const s = suggest(el.value.trim()); if(!s) return;
+  ["cause","effect","solution"].forEach(f=>{
+    if(f === el.dataset.f) return;
+    const t = w.querySelector('[data-f="'+f+'"]');
+    if(!t || !s[f]) return;
+    if(!t.value.trim() || t.classList.contains("sug")){ t.value = s[f]; t.classList.add("sug"); }
+  });
+  const sec = w.querySelector('[data-f="sector"]');
+  if(sec && s.sector && (!sec.value.trim() || sec.classList.contains("sug"))){
+    sec.value = s.sector; sec.classList.add("sug");
+  }
+  const tg = w.querySelector('[data-f="tags"]');
+  if(tg && s.tags && s.tags.length && (!tg.value.trim() || tg.classList.contains("sug"))){
+    tg.value = s.tags.join(", "); tg.classList.add("sug");
+  }
+  const hint = w.querySelector(".sug-src");
+  if(hint) hint.textContent = "✨ " + s.src + " — kesikli çerçeveliler öneri, düzelt ya da sil";
+}
+
+$("#board").addEventListener("input", e=>{
+  const f = e.target.dataset && e.target.dataset.f;
+  if(!f) return;
+  e.target.classList.remove("sug");            // artık senin yazdığın
+  if(!["cause","effect","solution"].includes(f)) return;
+  clearTimeout(sugTimer);
+  const el = e.target;
+  sugTimer = setTimeout(()=>fillFrom(el), 400);
+});
+
+$("#seg-state").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  stateF = b.dataset.v;
+  [...$("#seg-state").children].forEach(x=>x.classList.toggle("on", x===b));
+  renderBoard();
+});
+$("#grp").addEventListener("change", e=>{ grp = e.target.value; renderBoard(); });
+$("#search").addEventListener("input", e=>{ search = e.target.value; renderBoard(); });
+
+$("#side").addEventListener("click", e=>{
+  const t = e.target.closest(".chip[data-tag]");
+  if(t){ tagF = tagF===t.dataset.tag ? null : t.dataset.tag; sectorF=null; render(); return; }
+  const s = e.target.closest(".chip[data-sector]");
+  if(s){ sectorF = sectorF===s.dataset.sector ? null : s.dataset.sector; tagF=null; render(); }
+});
+
+/* hızlı ekleme */
+function add(){
+  let raw = $("#q").value.trim();
+  if(!raw) return;
+  let sector = $("#f-sector").value.trim();
+  let tags = parseTags($("#f-tags").value);
+
+  raw = raw.replace(/@([^\s#]+)/g, (m,g)=>{ if(!sector) sector = g; return ""; });
+  raw = raw.replace(/#([^\s@]+)/g, (m,g)=>{ tags.push(g); return ""; });
+
+  const parts = raw.split(/->|→|>>/).map(s=>s.trim().replace(/\s+/g," ")).filter(Boolean);
+  let cause="", effect="", solution="", auto=false;
+  if(parts.length>=3){ cause=parts[0]; effect=parts[1]; solution=parts.slice(2).join(" → "); }
+  else if(parts.length===2){ cause=parts[0]; effect=parts[1]; }
+  else { solution = parts[0]||""; }
+
+  // tek kutu doluysa kalanları öneri motoru doldursun
+  if($("#auto").checked && (!cause || !effect || !solution)){
+    const s = suggest([cause,effect,solution].filter(Boolean).join(" "));
+    if(s){
+      if(parts.length===1){
+        // kullanıcının kendi kelimeleri korunsun: en çok benzeyen kutuya otur
+        const a = anchorField(s, parts[0]);
+        cause    = a==="cause"    ? parts[0] : (s.cause||"");
+        effect   = a==="effect"   ? parts[0] : (s.effect||"");
+        solution = a==="solution" ? parts[0] : (s.solution||"");
+      }else{
+        if(!cause) cause = s.cause||"";
+        if(!effect) effect = s.effect||"";
+        if(!solution) solution = s.solution||"";
+      }
+      if(!sector) sector = s.sector||"";
+      if(!tags.length) tags = (s.tags||[]).slice();
+      auto = true;
+    }
+  }
+
+  S.items.unshift({ id:String(S.seq++), cause, effect, solution, sector, auto,
+                    tags:[...new Set(tags)], note:$("#f-note").value.trim() });
+  $("#q").value=""; $("#f-note").value=""; $("#f-tags").value="";
+  $("#q").focus(); save(); render();
+}
+$("#btn-add").onclick = add;
+$("#q").addEventListener("keydown", e=>{ if(e.key==="Enter") add(); });
+$("#btn-more").onclick = ()=> $("#more").classList.toggle("on");
+
+/* araçlar */
+$("#btn-theme").onclick = ()=>{
+  const t = document.documentElement.getAttribute("data-theme")==="light" ? "dark":"light";
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem(KEY+"-theme", t);
+};
+$("#btn-print").onclick = ()=> window.print();
+$("#btn-export").onclick = ()=>{
+  const b = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = "fikirler-"+new Date().toISOString().slice(0,10)+".json";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$("#btn-import").onclick = ()=> $("#file-in").click();
+$("#file-in").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.items)) throw 0;
+      S = d; S.seq = S.seq || d.items.length+1;
+      S.items.forEach(i=>{ i.tags=i.tags||[]; i.note=i.note||""; i.sector=i.sector||"";
+                           i.cause=i.cause||""; i.effect=i.effect||""; i.solution=i.solution||""; });
+      save(); render();
+    }catch(err){ alert("Dosya okunamadı."); }
+  };
+  r.readAsText(f); e.target.value="";
+});
+// --- pano ile aktarım (telefon için dosya seçiciden çok daha kolay) ---
+function veriYukle(metin){
+  let d;
+  try{ d = JSON.parse(metin); }catch(e){ alert("Geçerli bir yedek değil (JSON okunamadı)."); return false; }
+  if(!d || !Array.isArray(d.items)){ alert("Geçerli bir yedek değil (items bulunamadı)."); return false; }
+  if(S.items.length && !confirm("Buradaki "+S.items.length+" fikir silinip yerine "+
+      d.items.length+" fikir gelecek. Devam?")) return false;
+  S = d;
+  S.seq = S.seq || d.items.length+1;
+  S.items.forEach(i=>{ i.tags=i.tags||[]; i.note=i.note||""; i.sector=i.sector||"";
+                       i.cause=i.cause||""; i.effect=i.effect||""; i.solution=i.solution||""; });
+  sel=null; editing=null; tagF=null; sectorF=null;
+  invalidateEdges(); G.nodes=[];
+  save(); render();
+  if(mapOn){ buildNodes(); measureAllN(); mRender(); kick(1); }
+  return true;
+}
+
+$("#btn-copy").onclick = async ()=>{
+  const metin = JSON.stringify(S);
+  try{
+    await navigator.clipboard.writeText(metin);
+    alert(S.items.length+" fikir panoya kopyalandı.\n\nTelefonda uygulamayı aç, \"Panodan al\" de.");
+  }catch(e){
+    // izin yoksa / güvenli bağlam değilse: elle kopyalanacak kutu
+    window.prompt("Kopyalanamadı. Aşağıdaki metni elle kopyala:", metin);
+  }
+};
+$("#btn-paste").onclick = async ()=>{
+  let metin = "";
+  try{ metin = await navigator.clipboard.readText(); }catch(e){ metin = ""; }
+  if(!metin) metin = window.prompt("Yedek metnini buraya yapıştır:") || "";
+  if(!metin.trim()) return;
+  if(veriYukle(metin.trim())) alert(S.items.length+" fikir yüklendi.");
+};
+
+$("#btn-clear").onclick = ()=>{
+  if(!confirm("Her şey silinsin mi? (Önce dışa aktarmak isteyebilirsin)")) return;
+  S = {items:[], seq:1}; save(); render();
+};
+window.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){ editing=null; tagF=null; sectorF=null; render(); }
+});
+
+/* ================= bağlantı haritası motoru =================
+   Aynı dosya, aynı S verisi. Ayrı sayfa yok — Safari file:// sayfaları arasında
+   localStorage'ı paylaşmadığı için harita zincirin verisini göremiyordu. */
+const PALETTE = ["#7aa2f7","#f7768e","#9ece6a","#e0af68","#bb9af7","#2ac3de","#ff9e64","#41a6b5","#c0caf5","#d19a66"];
+const CHAIN_COL = "#e0af68";
+
+function rr(c,x,y,w,h,r){
+  c.beginPath();
+  if(c.roundRect){ c.roundRect(x,y,w,h,r); return; }
+  r = Math.min(r, w/2, h/2);
+  c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+}
+
+function sectorColor(x){
+  const k = norm(x); if(!k) return "#6b7284";
+  let h=0; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0;
+  return PALETTE[h%PALETTE.length];
+}
+
+const cvv = $("#m-cv"), mx2 = cvv.getContext("2d");
+let G = {nodes:[], links:[]};
+let mSel=null, mTag=null, mSearch="", linkFrom=null, sectorEdges=false;
+let view={x:0,y:0,k:1}, alpha=1, MW=0, MH=0, MDPR=1, MC={}, rafId=null, mapOn=false;
+
+function mColors(){
+  const cs = getComputedStyle(document.documentElement), g=n=>cs.getPropertyValue(n).trim();
+  MC = {bg:g("--bg"), panel:g("--panel"), text:g("--text"), dim:g("--dim"),
+        border:g("--border"), accent:g("--accent"), edge:"139,147,165"};
+}
+
+// Balonun adı: önce sonuç, sonra çözüm, sonra neden.
+// Doldurulmamış şablon soruları ("… ne yaşıyor?") isim olamaz — onları atla.
+function labelOf(it){
+  const c = [it.effect, it.solution, it.cause].map(t=>(t||"").trim()).filter(Boolean);
+  return c.find(t=>!/\?$/.test(t)) || c[0] || "adsız";
+}
+
+/* Kenar listesi konuma bağlı değil — sadece etiket/sektör/bağlantı değişince
+   yeniden hesaplanır. Önceden her karede, hatta her mDim() çağrısında baştan
+   kuruluyordu; sürüklerken kare hızını yere çakan buydu. */
+let edgeCache = null, edgeVer = 0;
+function invalidateEdges(){ edgeCache = null; edgeVer++; }
+
+// düğüm başına normalize edilmiş alanlar: norm() döngü içinde çağrılmasın
+function indexNode(n){
+  n.ntags   = (n.tags||[]).map(norm);
+  n.nsector = norm(n.sector);
+  n.ncause  = norm(n.cause);
+  n.neffect = norm(n.effect);
+  n.hay     = norm([n.title, n.note, (n.tags||[]).join(" "), n.sector].join(" "));
+}
+
+/* Dizilim kuralı: bağlantı sayısı (derece) arttıkça merkeze yaklaşır.
+   Her balonun bir hedef yarıçapı var; fizik onu o halkaya doğru çeker. */
+let degCache = null, degVer = -1;
+function degrees(){
+  if(degCache && degVer === edgeVer) return degCache;
+  const m = {};
+  G.nodes.forEach(n=>m[n.id]=0);
+  mEdges().forEach(e=>{ m[e.a.id]++; m[e.b.id]++; });
+  degCache = m; degVer = edgeVer;
+  return m;
+}
+const ZAYIF_ESIK = 3;        // 3'ten az bağlantı = kenar kuşağı, tamamlanmamış sayılır
+let radCache = null, radVer = -1, bandSinir = 0, enCokDeg = 0;
+
+function radialTargets(){
+  // her karede çağrılıyor — nesneyi yeniden üretmek çöp toplayıcıyı yorardı
+  if(radCache && radVer === edgeVer) return radCache;
+  const deg = degrees();
+  let max = 0;
+  G.nodes.forEach(n=>{ if(deg[n.id] > max) max = deg[n.id]; });
+  enCokDeg = max;
+  const R = 130 + 32*Math.sqrt(G.nodes.length);
+  const t = {};
+
+  if(max < ZAYIF_ESIK){
+    // grafik zaten seyrek: iki bölgeye ayırmak anlamsız, sürekli dağılım kullan
+    bandSinir = 0;
+    G.nodes.forEach(n=>{ t[n.id] = (1 - deg[n.id]/(max||1)) * R; });
+  }else{
+    // Bölgeler balon sayısına göre boyutlanmalı: bir halkaya kaç kutu sığdığı
+    // çevre uzunluğuna bağlı. Sabit yarıçap verince itme kuvveti taşırıyor,
+    // kuşak dağılıyordu.
+    let cekN = 0, kusN = 0;
+    G.nodes.forEach(n=>{ deg[n.id] >= ZAYIF_ESIK ? cekN++ : kusN++; });
+    const CEKIRDEK = Math.max(90, cekN*26);
+    const KUSAK    = Math.max(CEKIRDEK + 150, kusN*26);
+    bandSinir = (CEKIRDEK + KUSAK)/2;               // iki bölge arasındaki boşluk
+    const aralik = Math.max(1, max - ZAYIF_ESIK);
+    G.nodes.forEach(n=>{
+      const d = deg[n.id];
+      t[n.id] = d >= ZAYIF_ESIK
+        ? (1 - (d - ZAYIF_ESIK)/aralik) * CEKIRDEK  // bağlantılı çekirdek
+        : KUSAK + (ZAYIF_ESIK-1-d) * 28;            // 2 → içte, 0 → en dışta
+    });
+  }
+  radCache = t; radVer = edgeVer;
+  return t;
+}
+// kenar kuşağındaki (tamamlanmamış) fikirler
+const zayifMi = id => enCokDeg >= ZAYIF_ESIK && degrees()[id] < ZAYIF_ESIK;
+// balonları hedef halkalarına göre baştan yerleştir (altın açı = düzgün dağılım)
+function seedRadial(){
+  const tR = radialTargets(), deg = degrees();
+  [...G.nodes].sort((a,b)=>deg[b.id]-deg[a.id]).forEach((n,i)=>{
+    n.pinned = false;
+    const ang = i*2.3999632, r = tR[n.id];
+    n.x = Math.cos(ang)*r + (Math.random()-0.5)*20;
+    n.y = Math.sin(ang)*r + (Math.random()-0.5)*20;
+    n.vx = n.vy = 0;
+  });
+}
+
+let nbCache = {sel:undefined, ver:-1, set:new Set()};
+function neighbors(){
+  if(nbCache.sel !== mSel || nbCache.ver !== edgeVer){
+    const s = new Set();
+    if(mSel) mEdges().forEach(e=>{
+      if(e.a.id===mSel) s.add(e.b.id);
+      else if(e.b.id===mSel) s.add(e.a.id);
+    });
+    nbCache = {sel:mSel, ver:edgeVer, set:s};
+  }
+  return nbCache.set;
+}
+
+function buildNodes(){
+  const pos = S.pos || {};
+  const old = {};
+  G.nodes.forEach(n=>old[n.id]=n);
+  G.nodes = S.items.map((it,i)=>{
+    const p = pos[it.id] || old[it.id] || {};
+    const ang = i*2.3999632, rad = 70 + 30*Math.sqrt(i);
+    return {
+      id: it.id,
+      title: labelOf(it),
+      cause: it.cause||"", effect: it.effect||"", solution: it.solution||"",
+      note: it.note||"", tags: it.tags||[], sector: it.sector||"",
+      x: p.x !== undefined ? p.x : Math.cos(ang)*rad,
+      y: p.y !== undefined ? p.y : Math.sin(ang)*rad,
+      vx:0, vy:0, pinned: !!p.pinned
+    };
+  });
+  const ok = id => G.nodes.some(n=>n.id===id);
+  G.links = (S.mlinks||[]).filter(l=>ok(l.a)&&ok(l.b));
+  G.nodes.forEach(indexNode);
+  invalidateEdges();
+}
+
+function savePos(){
+  S.pos = {};
+  G.nodes.forEach(n=>{ S.pos[n.id] = {x:Math.round(n.x), y:Math.round(n.y), pinned:!!n.pinned}; });
+  S.mlinks = G.links;
+  save();
+}
+
+const nById = id => G.nodes.find(n=>n.id===id);
+
+// önceden normalize edilmiş etiketler üzerinden — döngü içinde norm() yok
+function sharedTags(a,b){
+  const out=[];
+  for(let i=0;i<a.ntags.length;i++)
+    if(b.ntags.indexOf(a.ntags[i]) >= 0) out.push(a.tags[i]);
+  return out;
+}
+function tagEdges(){
+  const out=[];
+  for(let i=0;i<G.nodes.length;i++) for(let j=i+1;j<G.nodes.length;j++){
+    const a=G.nodes[i], b=G.nodes[j], sh=sharedTags(a,b);
+    if(sh.length){ out.push({a,b,shared:sh,kind:"tag"}); continue; }
+    if(sectorEdges && a.nsector && a.nsector===b.nsector)
+      out.push({a,b,shared:[a.sector],kind:"sector"});
+  }
+  return out;
+}
+function similarN(a,b){          // ikisi de zaten normalize
+  if(!a || !b || a.length<5 || b.length<5) return false;
+  return a===b || a.includes(b) || b.includes(a);
+}
+function graphChainEdges(){
+  const out=[];
+  G.nodes.forEach(a=>G.nodes.forEach(b=>{
+    if(a.id===b.id) return;
+    if(a.neffect && b.ncause && similarN(a.neffect, b.ncause))
+      out.push({a,b,shared:[a.effect],kind:"chain"});
+  }));
+  return out;
+}
+function mLinkEdges(){
+  return G.links.map(l=>{
+    const a=nById(l.a), b=nById(l.b);
+    return (a&&b)?{a,b,shared:l.label?[l.label]:[],kind:"manual",link:l}:null;
+  }).filter(Boolean);
+}
+function mEdges(){
+  if(!edgeCache) edgeCache = tagEdges().concat(graphChainEdges(), mLinkEdges());
+  return edgeCache;
+}
+
+function mClusters(){
+  const par={}, find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  G.nodes.forEach(n=>par[n.id]=n.id);
+  mEdges().forEach(e=>{ const ra=find(e.a.id), rb=find(e.b.id); if(ra!==rb) par[ra]=rb; });
+  const gr={};
+  G.nodes.forEach(n=>{ const r=find(n.id); (gr[r]=gr[r]||[]).push(n); });
+  return Object.values(gr).sort((a,b)=>b.length-a.length);
+}
+function mBridges(){
+  const m=new Map();
+  tagEdges().filter(e=>e.kind==="tag").forEach(e=>{
+    [[e.a,e.b],[e.b,e.a]].forEach(([n,o])=>{
+      if(!n.sector||!o.sector||norm(n.sector)===norm(o.sector)) return;
+      if(!m.has(n.id)) m.set(n.id,{node:n,sectors:new Set(),tags:new Set()});
+      m.get(n.id).sectors.add(o.sector);
+      e.shared.forEach(t=>m.get(n.id).tags.add(t));
+    });
+  });
+  return [...m.values()].sort((a,b)=>b.sectors.size-a.sectors.size);
+}
+
+function mResize(){
+  MDPR = window.devicePixelRatio||1;
+  const r = cvv.getBoundingClientRect();
+  MW=r.width; MH=r.height;
+  cvv.width=Math.max(1,MW*MDPR); cvv.height=Math.max(1,MH*MDPR);
+  mx2.setTransform(MDPR,0,0,MDPR,0,0);
+}
+function wrapT(t,maxW){
+  mx2.font="600 13px system-ui,-apple-system,sans-serif";
+  const ws=String(t).split(/\s+/), ls=[]; let cur="";
+  for(const w of ws){ const s=cur?cur+" "+w:w;
+    if(mx2.measureText(s).width>maxW && cur){ ls.push(cur); cur=w; } else cur=s; }
+  if(cur) ls.push(cur);
+  return ls.slice(0,3);
+}
+function measureN(n){
+  n.lines = wrapT(n.title,148);
+  mx2.font="600 13px system-ui,-apple-system,sans-serif";
+  let w=0; n.lines.forEach(l=>w=Math.max(w,mx2.measureText(l).width));
+  n.tagText="";
+  if(n.tags.length){
+    mx2.font="10.5px system-ui,sans-serif";
+    let t=n.tags.join(" · ");
+    if(mx2.measureText(t).width>150){
+      while(t.length>1 && mx2.measureText(t+"…").width>150) t=t.slice(0,-1);
+      t=t.replace(/[\s·]+$/,"")+"…";
+    }
+    n.tagText=t; w=Math.max(w,mx2.measureText(t).width);
+  }
+  n.w=Math.max(96,Math.min(178,w+26));
+  n.h=n.lines.length*17+16+(n.tagText?13:0);
+  n.r=Math.hypot(n.w,n.h)/2;
+}
+const measureAllN = ()=> G.nodes.forEach(measureN);
+const toW = (sx,sy)=>({x:(sx-view.x)/view.k, y:(sy-view.y)/view.k});
+function nodeAt(sx,sy){
+  const p=toW(sx,sy);
+  for(let i=G.nodes.length-1;i>=0;i--){
+    const n=G.nodes[i];
+    if(Math.abs(p.x-n.x)<=n.w/2 && Math.abs(p.y-n.y)<=n.h/2) return n;
+  }
+  return null;
+}
+
+function mTick(){
+  if(alpha<0.005) return;
+  const ns=G.nodes;
+  for(let i=0;i<ns.length;i++) for(let j=i+1;j<ns.length;j++){
+    const a=ns[i],b=ns[j];
+    let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||0.01;
+    const min=(a.r+b.r)*0.95;
+    const f=(7000/(d*d))+(d<min?(min-d)*0.35:0);
+    dx/=d; dy/=d;
+    a.vx-=dx*f*alpha; a.vy-=dy*f*alpha; b.vx+=dx*f*alpha; b.vy+=dy*f*alpha;
+  }
+  radialTargets();                    // enCokDeg/bandSinir tazelensin (önbellekli)
+  mEdges().forEach(e=>{
+    const st = e.kind==="manual"?3 : e.kind==="chain"?3 : e.shared.length;
+    let rest = Math.max(70, 175-st*22), k = 0.012;
+    // kuşak ↔ çekirdek bağı kuşaktakini içeri çekmesin: uzun ve gevşek yay
+    if(zayifMi(e.a.id) !== zayifMi(e.b.id)){ rest += 140; k = 0.0015; }
+    let dx=e.b.x-e.a.x, dy=e.b.y-e.a.y, d=Math.hypot(dx,dy)||0.01;
+    const f=(d-rest)*k*alpha; dx/=d; dy/=d;
+    e.a.vx+=dx*f; e.a.vy+=dy*f; e.b.vx-=dx*f; e.b.vy-=dy*f;
+  });
+  // aynı sektör hafifçe kümelensin — zayıf tutuldu ki halka dizilimini bozmasın
+  const cen={};
+  ns.forEach(n=>{ const k=n.nsector; if(!k) return;
+    (cen[k]=cen[k]||{x:0,y:0,c:0}); cen[k].x+=n.x; cen[k].y+=n.y; cen[k].c++; });
+  ns.forEach(n=>{ const k=n.nsector; if(!k||!cen[k]||cen[k].c<2) return;
+    if(zayifMi(n.id)) return;          // kuşaktakini sektör merkezi içeri çekmesin
+    n.vx+=(cen[k].x/cen[k].c-n.x)*0.0025*alpha; n.vy+=(cen[k].y/cen[k].c-n.y)*0.0025*alpha; });
+
+  // halka çekimi: çok bağlantılı merkeze, az bağlantılı dışarı
+  const tR = radialTargets();
+  ns.forEach(n=>{
+    const d = Math.hypot(n.x, n.y) || 0.01;
+    // kuşak sıkı dursun diye oradakiler daha güçlü çekilir
+    const kk = zayifMi(n.id) ? 0.06 : 0.035;
+    const pull = (tR[n.id] - d) * kk * alpha;      // d > hedef ise içeri, küçükse dışarı
+    n.vx += (n.x/d)*pull; n.vy += (n.y/d)*pull;
+  });
+  ns.forEach(n=>{
+    if(n.pinned || n===dragN){ n.vx=n.vy=0; return; }
+    n.vx*=0.82; n.vy*=0.82;
+    n.x+=Math.max(-40,Math.min(40,n.vx));
+    n.y+=Math.max(-40,Math.min(40,n.vy));
+  });
+  alpha*=0.985;
+}
+const kick = a => { alpha = Math.max(alpha, a||0.6); };
+
+function mDim(n){
+  if(mTag) return n.ntags.indexOf(mTag) < 0;
+  if(mSearch) return !n.hay.includes(norm(mSearch));
+  if(mSel){
+    if(n.id===mSel) return false;
+    return !neighbors().has(n.id);        // eskiden burada mEdges() baştan kuruluyordu
+  }
+  return false;
+}
+
+function mDraw(){
+  mx2.setTransform(MDPR,0,0,MDPR,0,0);
+  mx2.fillStyle=MC.bg; mx2.fillRect(0,0,MW,MH);
+  mx2.save(); mx2.translate(view.x,view.y); mx2.scale(view.k,view.k);
+
+  const edges = mEdges();
+  const isFocus = e => !!mSel && (e.a.id===mSel || e.b.id===mSel);
+
+  // seçili balonun komşuları — düğüm çerçevelerinde de kullanılıyor (önbellekli)
+  const nb = neighbors();
+
+  // vurgulu bağlar en son çizilsin ki diğerlerinin altında kalmasınlar
+  const ordered = edges.filter(e=>!isFocus(e)).concat(edges.filter(isFocus));
+
+  ordered.forEach(e=>{
+    const focus = isFocus(e);
+    const faded = mDim(e.a)||mDim(e.b);
+    let al = e.kind==="manual"?0.85 : e.kind==="chain"?0.9
+           : e.kind==="sector"?0.18 : 0.30+Math.min(0.3,e.shared.length*0.12);
+    if(faded) al*=0.22;
+    if(mSel && !focus) al*=0.4;      // seçim varken ilgisiz bağlar geri çekilir
+    if(focus) al=1;
+
+    let col, lw, dash=[];
+    if(e.kind==="manual"){ col=MC.accent; lw=2; }
+    else if(e.kind==="chain"){ col=CHAIN_COL; lw=2.5; }
+    else if(e.kind==="sector"){ col=focus?MC.accent:"rgb("+MC.edge+")"; lw=1; dash=[3,5]; }
+    else { col=focus?MC.accent:"rgb("+MC.edge+")"; lw=1+Math.min(2.4,(e.shared.length-1)*1.2); }
+    if(focus) lw = lw*1.7 + 1;       // belirgin kalınlık
+
+    mx2.save();
+    if(focus){ mx2.shadowColor=col; mx2.shadowBlur=12; }
+    mx2.beginPath(); mx2.moveTo(e.a.x,e.a.y); mx2.lineTo(e.b.x,e.b.y);
+    mx2.strokeStyle=col; mx2.lineWidth=lw; mx2.setLineDash(dash);
+    mx2.globalAlpha=al; mx2.stroke();
+    mx2.restore();
+    mx2.setLineDash([]); mx2.globalAlpha=1;
+
+    if(e.kind==="chain"){
+      const ang=Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x);
+      const d=Math.hypot(e.b.x-e.a.x,e.b.y-e.a.y)||1;
+      const back=Math.min(e.b.r*0.8,d*0.4);
+      const hx=e.b.x-Math.cos(ang)*back, hy=e.b.y-Math.sin(ang)*back;
+      const hs=focus?15:11;
+      mx2.globalAlpha=al; mx2.fillStyle=CHAIN_COL; mx2.beginPath();
+      mx2.moveTo(hx,hy);
+      mx2.lineTo(hx-Math.cos(ang-0.4)*hs, hy-Math.sin(ang-0.4)*hs);
+      mx2.lineTo(hx-Math.cos(ang+0.4)*hs, hy-Math.sin(ang+0.4)*hs);
+      mx2.closePath(); mx2.fill(); mx2.globalAlpha=1;
+    }
+
+    const show = e.shared.length && (focus || (mTag && e.shared.some(t=>norm(t)===mTag)));
+    const cx=(e.a.x+e.b.x)/2, cy=(e.a.y+e.b.y)/2;
+    const buried=[e.a,e.b].some(n=>Math.abs(cx-n.x)<n.w/2+6 && Math.abs(cy-n.y)<n.h/2+6);
+    if(show && view.k>0.5 && !buried){
+      const txt=e.shared.slice(0,2).join(", ");
+      mx2.font=(focus?"600 ":"")+"11px system-ui,sans-serif";
+      const w=mx2.measureText(txt).width+12;
+      mx2.fillStyle=MC.panel; mx2.globalAlpha=.97;
+      rr(mx2,cx-w/2,cy-9,w,18,9); mx2.fill(); mx2.globalAlpha=1;
+      mx2.strokeStyle=col; mx2.lineWidth=focus?1.5:1; mx2.stroke();
+      mx2.fillStyle = (e.kind==="tag" && !focus) ? MC.dim : col;
+      mx2.textAlign="center"; mx2.textBaseline="middle"; mx2.fillText(txt,cx,cy);
+    }
+  });
+
+  // çekirdek ile kenar kuşağını ayıran soluk halka
+  if(bandSinir > 0){
+    mx2.beginPath(); mx2.arc(0,0,bandSinir,0,Math.PI*2);
+    mx2.strokeStyle="rgb("+MC.edge+")"; mx2.globalAlpha=.13; mx2.lineWidth=1;
+    mx2.setLineDash([7,9]); mx2.stroke(); mx2.setLineDash([]); mx2.globalAlpha=1;
+  }
+
+  G.nodes.forEach(n=>{
+    const col=sectorColor(n.sector), isSel=n.id===mSel;
+    const zayif = zayifMi(n.id);
+    mx2.globalAlpha = mDim(n) ? 0.2 : (zayif ? 0.72 : 1);
+    mx2.save();
+    mx2.shadowColor="rgba(0,0,0,.25)"; mx2.shadowBlur=8; mx2.shadowOffsetY=2;
+    mx2.fillStyle=MC.panel;
+    rr(mx2,n.x-n.w/2,n.y-n.h/2,n.w,n.h,10); mx2.fill();
+    mx2.restore();
+
+    const isNb = nb.has(n.id);
+    mx2.strokeStyle = isSel ? MC.accent
+                    : linkFrom===n.id ? col
+                    : isNb ? MC.accent : MC.border;
+    mx2.lineWidth = isSel ? 2.5 : (linkFrom===n.id || isNb) ? 1.6 : 1;
+    // kesikli çerçeve = henüz bağlanmamış, tamamlanmamış fikir
+    mx2.setLineDash(zayif && !isSel && !isNb ? [5,4] : []);
+    rr(mx2,n.x-n.w/2,n.y-n.h/2,n.w,n.h,10); mx2.stroke();
+    mx2.setLineDash([]);
+
+    mx2.save();
+    rr(mx2,n.x-n.w/2,n.y-n.h/2,n.w,n.h,10); mx2.clip();
+    mx2.fillStyle=col; mx2.fillRect(n.x-n.w/2,n.y-n.h/2,4,n.h);
+    mx2.restore();
+
+    mx2.fillStyle=MC.text; mx2.font="600 13px system-ui,-apple-system,sans-serif";
+    mx2.textAlign="center"; mx2.textBaseline="middle";
+    const top=n.y-n.h/2+16;
+    n.lines.forEach((l,i)=>mx2.fillText(l,n.x+2,top+i*17));
+    if(n.tagText){
+      mx2.font="10.5px system-ui,sans-serif"; mx2.fillStyle=MC.dim;
+      mx2.fillText(n.tagText,n.x+2,n.y+n.h/2-11);
+    }
+    if(n.pinned){
+      mx2.beginPath(); mx2.arc(n.x+n.w/2-7,n.y-n.h/2+7,3,0,7);
+      mx2.fillStyle=MC.dim; mx2.fill();
+    }
+    mx2.globalAlpha=1;
+  });
+  mx2.restore();
+}
+
+function mLoop(){ mTick(); mDraw(); rafId = requestAnimationFrame(mLoop); }
+
+/* --- harita etkileşimi: Pointer Events (fare + dokunma tek yol) --- */
+let dragN=null, panning=false, lastP={x:0,y:0}, movedP=false;
+const pts = new Map();            // aktif parmaklar/imleçler
+let pinch = null;                 // iki parmak: {d, cx, cy}
+let lastTap = {t:0, id:null};     // çift dokunma tespiti
+
+const localXY = e => {
+  const r = cvv.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+};
+function zoomAt(sx, sy, step){
+  const b = toW(sx,sy);
+  view.k = Math.max(0.25, Math.min(2.6, view.k*step));
+  view.x = sx - b.x*view.k;
+  view.y = sy - b.y*view.k;
+}
+
+cvv.addEventListener("pointerdown", e=>{
+  const p = localXY(e);
+  pts.set(e.pointerId, p);
+  // yakalama başarısız olursa etkileşimin tamamı ölmesin — sadece parmak
+  // tuvalden çıkınca takip kaybolur, o kadar
+  try{ cvv.setPointerCapture(e.pointerId); }catch(err){}
+
+  if(pts.size === 2){                       // ikinci parmak → sıkıştırma kipi
+    const [a,b] = [...pts.values()];
+    pinch = {d: Math.hypot(a.x-b.x, a.y-b.y), cx:(a.x+b.x)/2, cy:(a.y+b.y)/2};
+    dragN = null; panning = false;          // tek parmak işini iptal et
+    return;
+  }
+  if(pts.size > 2) return;
+
+  const n = nodeAt(p.x, p.y);
+  movedP = false; lastP = p;
+
+  if(linkFrom){
+    if(n && n.id!==linkFrom){
+      const a=linkFrom, b=n.id;
+      if(!G.links.some(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a)))
+        G.links.push({id:"l"+Date.now(), a, b, label:""});
+      invalidateEdges();
+      linkFrom=null; mBanner(""); savePos(); kick(.4); mRender();
+    }else if(!n){ linkFrom=null; mBanner(""); mRender(); }
+    return;
+  }
+
+  // çift dokunma (dokunmatikte dblclick yok) → sabiti çöz
+  const now = Date.now();
+  if(n && lastTap.id===n.id && now-lastTap.t < 320){
+    n.pinned=false; kick(.7); savePos(); mRender();
+    lastTap = {t:0, id:null};
+    return;
+  }
+  lastTap = {t:now, id:n?n.id:null};
+
+  if(n){ dragN=n; mSel=n.id; cvv.classList.add("grabbing"); mRender(); }
+  else { panning=true; cvv.classList.add("grabbing"); }
+});
+
+cvv.addEventListener("pointermove", e=>{
+  if(!pts.has(e.pointerId)) return;
+  const p = localXY(e);
+  pts.set(e.pointerId, p);
+
+  if(pinch && pts.size >= 2){               // iki parmak: yakınlaştır + kaydır
+    const [a,b] = [...pts.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y) || 1;
+    const cx = (a.x+b.x)/2, cy = (a.y+b.y)/2;
+    zoomAt(cx, cy, d/pinch.d);
+    view.x += cx - pinch.cx;                // iki parmağı birlikte kaydırmak
+    view.y += cy - pinch.cy;
+    pinch = {d, cx, cy};
+    movedP = true;
+    return;
+  }
+
+  const dx = p.x-lastP.x, dy = p.y-lastP.y;
+  if(Math.abs(dx)>2 || Math.abs(dy)>2) movedP = true;
+  if(dragN){ dragN.x+=dx/view.k; dragN.y+=dy/view.k; dragN.vx=dragN.vy=0; kick(.25); }
+  else if(panning){ view.x+=dx; view.y+=dy; }
+  lastP = p;
+});
+
+function endPointer(e){
+  pts.delete(e.pointerId);
+  if(pts.size < 2) pinch = null;
+  if(pts.size > 0) return;                  // hâlâ ekranda parmak var
+  if(dragN && movedP){ dragN.pinned=true; savePos(); }
+  if(panning && !movedP && mSel){ mSel = null; }   // boşluğa dokunma → seçimi bırak
+  dragN=null; panning=false; cvv.classList.remove("grabbing"); mRender();
+}
+cvv.addEventListener("pointerup", endPointer);
+cvv.addEventListener("pointercancel", endPointer);
+
+cvv.addEventListener("wheel", e=>{
+  e.preventDefault();
+  const p = localXY(e);
+  // hassasiyet: tekerlek adımı büyüklüğüyle orantılı ama olay başına en fazla %4
+  let d = e.deltaY;
+  if(e.deltaMode === 1) d *= 16;        // satır cinsinden geliyorsa piksele çevir
+  else if(e.deltaMode === 2) d *= 100;  // sayfa cinsinden
+  zoomAt(p.x, p.y, Math.max(0.96, Math.min(1.04, Math.exp(-d * 0.0009))));
+}, {passive:false});
+
+function mFit(){
+  if(!G.nodes.length){ view={x:MW/2,y:MH/2,k:1}; return; }
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  G.nodes.forEach(n=>{ x0=Math.min(x0,n.x-n.w/2); x1=Math.max(x1,n.x+n.w/2);
+                       y0=Math.min(y0,n.y-n.h/2); y1=Math.max(y1,n.y+n.h/2); });
+  const pad=70;
+  const k=Math.min(1.15, Math.min((MW-pad*2)/Math.max(1,x1-x0),(MH-pad*2)/Math.max(1,y1-y0)));
+  view.k=Math.max(0.3,k);
+  view.x=MW/2-((x0+x1)/2)*view.k;
+  view.y=MH/2-((y0+y1)/2)*view.k;
+}
+function mBanner(t){ const b=$("#m-banner"); b.textContent=t; b.classList.toggle("on",!!t); }
+
+/* --- harita panelleri --- */
+function mRender(){
+  measureAllN();
+  $("#m-count").textContent = "("+G.nodes.length+")";
+  mRenderList(); mRenderDetail(); mRenderTags(); mRenderClusters(); mRenderBridges();
+}
+function mRenderList(){
+  const q=norm(mSearch);
+  const list=G.nodes.filter(n=>!q||norm(n.title).includes(q)||norm(n.note).includes(q)||
+    (n.tags||[]).some(t=>norm(t).includes(q))||norm(n.sector).includes(q));
+  $("#m-list").innerHTML = list.length ? list.map(n=>
+    '<div class="mcard'+(n.id===mSel?' sel':'')+'" data-n="'+n.id+'">'+
+    '<div class="t"><span class="dot" style="background:'+sectorColor(n.sector)+'"></span>'+esc(n.title)+'</div>'+
+    '<div class="m">'+esc(n.sector||"sektörsüz")+((n.tags||[]).length?" · "+esc(n.tags.join(", ")):"")+'</div>'+
+    '</div>').join("") : '<div class="empty">Kayıt yok.</div>';
+}
+function mFocus(id){
+  const n=nById(id); if(!n) return;
+  view.x=MW/2-n.x*view.k; view.y=MH/2-n.y*view.k;
+}
+function mRenderDetail(){
+  const n=nById(mSel), d=$("#m-detail");
+  if(!n){ d.innerHTML='<div class="empty">Tuvalden bir balon seç.</div>'; return; }
+  const cell=(l,v,c)=>'<div class="chaincell"><span class="cl" style="color:'+c+'">'+l+'</span>'+
+    '<div class="cv'+(v?'':' bos')+'">'+esc(v||"yazılmamış")+'</div></div>';
+  const ls=G.links.filter(l=>l.a===n.id||l.b===n.id);
+  d.innerHTML =
+    cell("NEDEN",n.cause,"#f7768e")+cell("SONUÇ",n.effect,"#e0af68")+cell("ÇÖZÜM",n.solution,"#9ece6a")+
+    (n.note?'<div class="hint">'+esc(n.note)+'</div>':'')+
+    '<input id="m-tagsin" list="dl-tags" value="'+esc((n.tags||[]).join(", "))+'" placeholder="Etiketler" style="margin-top:8px">'+
+    '<input id="m-secin" list="dl-sectors" value="'+esc(n.sector)+'" placeholder="Sektör">'+
+    '<div class="row"><button id="m-save">Kaydet</button>'+
+      '<button id="m-link">'+(linkFrom===n.id?"Vazgeç":"Bağla")+'</button>'+
+      '<button id="m-open">Zincirde aç</button></div>'+
+    (ls.length?'<div style="margin-top:8px">'+ls.map(l=>{
+      const o=nById(l.a===n.id?l.b:l.a);
+      return '<div class="linkrow"><input data-ml="'+l.id+'" value="'+esc(l.label)+'" placeholder="↔ '+esc(o?o.title:"?")+' (neden?)">'+
+             '<button class="x" data-mx="'+l.id+'">×</button></div>';
+    }).join("")+'</div>':'');
+
+  $("#m-save").onclick = ()=>{
+    const tg = parseTags($("#m-tagsin").value), sc = $("#m-secin").value.trim();
+    n.tags=tg; n.sector=sc;
+    const it=S.items.find(x=>x.id===n.id);
+    if(it){ it.tags=tg; it.sector=sc; }
+    indexNode(n); invalidateEdges();
+    save(); kick(.6); mRender(); render();
+  };
+  $("#m-link").onclick = ()=>{
+    if(linkFrom===n.id){ linkFrom=null; mBanner(""); }
+    else { linkFrom=n.id; mBanner("Bağlanacak ikinci fikri tıkla · Esc: vazgeç"); }
+    mRender();
+  };
+  $("#m-open").onclick = ()=>{ showMap(false); sel=n.id; editing=n.id; render();
+    const el=document.querySelector('.chain[data-id="'+n.id+'"]');
+    if(el) el.scrollIntoView({block:"center"}); };
+  d.querySelectorAll("[data-ml]").forEach(el=>{
+    el.onchange=()=>{ const l=G.links.find(x=>x.id===el.dataset.ml); if(l){ l.label=el.value.trim(); savePos(); } };
+  });
+  d.querySelectorAll("[data-mx]").forEach(el=>{
+    el.onclick=()=>{ G.links=G.links.filter(x=>x.id!==el.dataset.mx);
+                     invalidateEdges(); savePos(); kick(.4); mRender(); };
+  });
+}
+function mRenderTags(){
+  const m=new Map();
+  G.nodes.forEach(n=>(n.tags||[]).forEach(t=>{
+    const k=norm(t); if(!m.has(k)) m.set(k,{label:t,c:0}); m.get(k).c++;
+  }));
+  const ts=[...m.entries()].filter(([,v])=>v.c>1).sort((a,b)=>b[1].c-a[1].c);
+  $("#m-tags").innerHTML = ts.length ? ts.map(([k,v])=>
+    '<span class="chip'+(mTag===k?' on':'')+'" data-mt="'+esc(k)+'">'+esc(v.label)+
+    ' <span class="n">'+v.c+'</span></span>').join("")
+    : '<div class="empty">En az iki fikirde geçen etiket yok.</div>';
+}
+function mRenderClusters(){
+  const cs=mClusters();
+  $("#m-clusters").innerHTML = cs.length ? cs.map((g,i)=>{
+    const cnt=new Map();
+    g.forEach(n=>(n.tags||[]).forEach(t=>{ const k=norm(t); cnt.set(k,(cnt.get(k)||0)+1); }));
+    const common=[...cnt.entries()].filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k);
+    const secs=[...new Set(g.map(n=>n.sector).filter(Boolean))];
+    return '<div class="mcluster"><div class="h"><span>'+(g.length>1?"Küme "+(i+1):"Yalnız")+
+      '</span><span>'+g.length+' fikir</span></div><div class="names">'+
+      g.map(n=>'<span class="dot" style="display:inline-block;background:'+sectorColor(n.sector)+
+        ';margin-right:5px"></span>'+esc(n.title)).join("<br>")+'</div>'+
+      (common.length?'<div class="common">ortak: '+esc(common.join(", "))+'</div>':'')+
+      (secs.length>1?'<div class="common" style="color:var(--dim)">sektörler: '+esc(secs.join(" / "))+'</div>':'')+
+      '</div>';
+  }).join("") : '<div class="empty">Henüz fikir yok.</div>';
+}
+function mRenderBridges(){
+  const bs=mBridges();
+  $("#m-bridges").innerHTML = bs.length ? bs.map(b=>
+    '<div class="mcard" data-n="'+b.node.id+'"><div class="t"><span class="dot" style="background:'+
+    sectorColor(b.node.sector)+'"></span>'+esc(b.node.title)+'</div>'+
+    '<div class="m" style="white-space:normal">'+esc([...b.sectors].join(", "))+
+    ' ile "'+esc([...b.tags].slice(0,3).join(", "))+'" üzerinden bağlı</div></div>').join("")
+    : '<div class="empty">Farklı sektörleri bağlayan fikir yok.</div>';
+}
+
+$("#mapview").addEventListener("click", e=>{
+  const c=e.target.closest("[data-n]");
+  if(c){ mSel=c.dataset.n; mFocus(mSel); mRender(); return; }
+  const t=e.target.closest("[data-mt]");
+  if(t){ mTag = mTag===t.dataset.mt ? null : t.dataset.mt; mRender(); }
+});
+$("#m-search").addEventListener("input", e=>{ mSearch=e.target.value; mRenderList(); });
+$("#m-optsector").addEventListener("change", e=>{
+  sectorEdges=e.target.checked; invalidateEdges(); kick(.6); mRender();
+});
+$("#m-fit").onclick = ()=> mFit();
+$("#m-shake").onclick = ()=>{
+  seedRadial(); kick(1); savePos(); setTimeout(mFit,900);
+};
+$("#m-unpin").onclick = ()=>{ G.nodes.forEach(n=>n.pinned=false); kick(.8); savePos(); mRender(); };
+$("#m-png").onclick = ()=>{
+  const a=document.createElement("a");
+  a.href=cvv.toDataURL("image/png"); a.download="fikir-haritasi.png"; a.click();
+};
+$("#m-theme").onclick = ()=>{
+  const t=document.documentElement.getAttribute("data-theme")==="light"?"dark":"light";
+  document.documentElement.setAttribute("data-theme",t);
+  localStorage.setItem(KEY+"-theme",t); mColors();
+};
+$("#m-reset").onclick = ()=>{
+  if(!confirm("Balonların yerleşimi sıfırlansın mı? Fikirlerin silinmez.")) return;
+  S.pos={}; save();
+  G.nodes=[]; buildNodes(); measureAllN(); seedRadial(); mSel=null; mTag=null;
+  kick(1); mRender(); setTimeout(mFit,900);
+};
+
+/* --- görünüm değiştirme --- */
+function showMap(on){
+  mapOn = on;
+  document.body.classList.toggle("map", on);
+  if(on){
+    mColors(); buildNodes();
+    mResize(); measureAllN(); mRender();
+    if(!S.pos || !Object.keys(S.pos).length){
+      seedRadial(); view={x:MW/2,y:MH/2,k:1}; kick(1); setTimeout(mFit,900);
+    }
+    else { kick(.5); mFit(); }
+    if(!rafId) mLoop();
+  }else{
+    if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+    savePos();
+  }
+}
+$("#btn-harita").onclick = ()=> showMap(true);
+$("#m-back").onclick = ()=> showMap(false);
+
+/* --- telefon: alt sayfa panelleri --- */
+function sheet(hangi){          // "list" | "stats" | null
+  const L=$("#m-left"), R=$("#m-right");
+  L.classList.toggle("acik", hangi==="list");
+  R.classList.toggle("acik", hangi==="stats");
+  $("#m-tab-list").classList.toggle("on", hangi==="list");
+  $("#m-tab-stats").classList.toggle("on", hangi==="stats");
+}
+const acikSayfa = ()=> $("#m-left").classList.contains("acik") ? "list"
+                     : $("#m-right").classList.contains("acik") ? "stats" : null;
+$("#m-back2").onclick   = ()=>{ sheet(null); showMap(false); };
+$("#m-tab-list").onclick  = ()=> sheet(acikSayfa()==="list"  ? null : "list");
+$("#m-tab-stats").onclick = ()=> sheet(acikSayfa()==="stats" ? null : "stats");
+// tuvale dokununca açık sayfa kapansın (seçtiğin bağlantıların üstünü örtmesin)
+cvv.addEventListener("pointerdown", ()=>{ if(acikSayfa()) sheet(null); }, true);
+window.addEventListener("resize", ()=>{ if(mapOn){ mResize(); } });
+window.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && mapOn){ linkFrom=null; mBanner(""); mTag=null; mRender(); }
+});
+
+/* başlat */
+document.documentElement.setAttribute("data-theme", localStorage.getItem(KEY+"-theme")||"dark");
+render();
+// mobilde açılışta klavye fırlamasın
+if(!matchMedia("(pointer: coarse)").matches) $("#q").focus();
+
+// çevrimdışı çalışsın diye servis çalışanı — sadece http(s)'te kayıt olur, file://'de sessizce atlanır
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+})();
+</script>
+</body>
+</html>
