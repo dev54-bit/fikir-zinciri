@@ -1274,30 +1274,46 @@ function mResize(){
   cvv.width=Math.max(1,MW*MDPR); cvv.height=Math.max(1,MH*MDPR);
   mx2.setTransform(MDPR,0,0,MDPR,0,0);
 }
-function wrapT(t,maxW){
-  mx2.font="600 13px system-ui,-apple-system,sans-serif";
+function wrapT(t,maxW,font,maxLines){
+  mx2.font=font;
   const ws=String(t).split(/\s+/), ls=[]; let cur="";
   for(const w of ws){ const s=cur?cur+" "+w:w;
     if(mx2.measureText(s).width>maxW && cur){ ls.push(cur); cur=w; } else cur=s; }
   if(cur) ls.push(cur);
-  return ls.slice(0,3);
+  return ls.slice(0,maxLines);
 }
+const FIELD_FONT = "600 12px system-ui,-apple-system,sans-serif";
+const LABEL_FONT = "700 9px system-ui,-apple-system,sans-serif";
+
+// balonda neden/sonuç/çözüm alanlarının HEPSİ görünür — bağlantının hangi
+// neden↔sonuç eşleşmesinden geldiğini görebilesin diye tek satıra indirmiyoruz
 function measureN(n){
-  n.lines = wrapT(n.title,148);
-  mx2.font="600 13px system-ui,-apple-system,sans-serif";
-  let w=0; n.lines.forEach(l=>w=Math.max(w,mx2.measureText(l).width));
+  const maxW = 158;
+  n.blocks = ["cause","effect","solution"]
+    .filter(k => (n[k]||"").trim())
+    .map(k => ({kind:k, lines: wrapT(n[k], maxW, FIELD_FONT, 2)}));
+  if(!n.blocks.length) n.blocks = [{kind:null, lines:["adsız"]}];
+
+  let w=0;
+  n.blocks.forEach(b => b.lines.forEach(l=>{
+    mx2.font=FIELD_FONT; w=Math.max(w, mx2.measureText(l).width);
+  }));
+
   n.tagText="";
   if(n.tags.length){
     mx2.font="10.5px system-ui,sans-serif";
     let t=n.tags.join(" · ");
-    if(mx2.measureText(t).width>150){
-      while(t.length>1 && mx2.measureText(t+"…").width>150) t=t.slice(0,-1);
+    if(mx2.measureText(t).width>maxW){
+      while(t.length>1 && mx2.measureText(t+"…").width>maxW) t=t.slice(0,-1);
       t=t.replace(/[\s·]+$/,"")+"…";
     }
     n.tagText=t; w=Math.max(w,mx2.measureText(t).width);
   }
-  n.w=Math.max(96,Math.min(178,w+26));
-  n.h=n.lines.length*17+16+(n.tagText?13:0)+(n.kind?15:0);
+
+  n.w = Math.max(104, Math.min(198, w+26));
+  // mDraw'daki birikimli "top" ilerlemesiyle birebir aynı toplam — taşma olmasın
+  const blocksH = n.blocks.reduce((s,b)=> s + (b.kind?16:0) + b.lines.length*15 + 8, 0);
+  n.h = 14 + blocksH + (n.tagText?16:0) + 6;
   n.r=Math.hypot(n.w,n.h)/2;
 }
 const measureAllN = ()=> G.nodes.forEach(measureN);
@@ -1468,19 +1484,22 @@ function mDraw(){
     mx2.restore();
 
     mx2.textAlign="center"; mx2.textBaseline="middle";
-    let top=n.y-n.h/2+16;
-    if(n.kind){
-      // balondaki metin neden mi, sonuç mu, çözüm mü — kaynağını renkle işaretle
-      mx2.font="700 9px system-ui,-apple-system,sans-serif";
-      mx2.fillStyle=KIND_COL[n.kind];
-      mx2.fillText(KIND_LABEL[n.kind], n.x+2, top-3);
-      top += 15;
-    }
-    mx2.fillStyle=MC.text; mx2.font="600 13px system-ui,-apple-system,sans-serif";
-    n.lines.forEach((l,i)=>mx2.fillText(l,n.x+2,top+i*17));
+    let top=n.y-n.h/2+14;
+    // neden/sonuç/çözüm — hepsi ayrı ayrı, renkli etiketiyle art arda
+    n.blocks.forEach(b=>{
+      if(b.kind){
+        mx2.font=LABEL_FONT; mx2.fillStyle=KIND_COL[b.kind];
+        mx2.fillText(KIND_LABEL[b.kind], n.x+2, top+6);
+        top += 16;
+      }
+      mx2.font=FIELD_FONT; mx2.fillStyle=MC.text;
+      b.lines.forEach(l=>{ mx2.fillText(l, n.x+2, top+7); top += 15; });
+      top += 8;
+    });
     if(n.tagText){
+      // birikimli top'un hemen altına — sabit n.h/2 konumu değil, taşmayı önler
       mx2.font="10.5px system-ui,sans-serif"; mx2.fillStyle=MC.dim;
-      mx2.fillText(n.tagText,n.x+2,n.y+n.h/2-11);
+      mx2.fillText(n.tagText, n.x+2, top+2);
     }
     if(n.pinned){
       mx2.beginPath(); mx2.arc(n.x+n.w/2-7,n.y-n.h/2+7,3,0,7);
