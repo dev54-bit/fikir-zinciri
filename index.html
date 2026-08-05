@@ -1108,54 +1108,67 @@ function degrees(){
   degCache = m; degVer = edgeVer;
   return m;
 }
-const ZAYIF_ESIK = 3;        // 3'ten az bağlantı = kenar kuşağı, tamamlanmamış sayılır
-let radCache = null, radVer = -1, bandSinir = 0, enCokDeg = 0;
+const ZAYIF_ESIK = 3;        // 3'ten az bağlantı = zayıf, daireye alınmaz
+// zayıf fikirler artık daire fiziğine hiç girmiyor — üstte üzerinden çizgi
+// geçip okunmaz hale gelmesinler diye ayrı, sabit bir sıraya kondu.
+const isWeak = id => degrees()[id] < ZAYIF_ESIK;
 
+let radCache = null, radVer = -1;
 function radialTargets(){
-  // her karede çağrılıyor — nesneyi yeniden üretmek çöp toplayıcıyı yorardı
+  // sadece çekirdek (zayıf olmayan) düğümler için — kuşak kavramı kalktı
   if(radCache && radVer === edgeVer) return radCache;
   const deg = degrees();
+  const core = G.nodes.filter(n=>!isWeak(n.id));
   let max = 0;
-  G.nodes.forEach(n=>{ if(deg[n.id] > max) max = deg[n.id]; });
-  enCokDeg = max;
-  const R = 130 + 32*Math.sqrt(G.nodes.length);
+  core.forEach(n=>{ if(deg[n.id] > max) max = deg[n.id]; });
+  const R = 110 + 28*Math.sqrt(core.length||1);
   const t = {};
-
-  if(max < ZAYIF_ESIK){
-    // grafik zaten seyrek: iki bölgeye ayırmak anlamsız, sürekli dağılım kullan
-    bandSinir = 0;
-    G.nodes.forEach(n=>{ t[n.id] = (1 - deg[n.id]/(max||1)) * R; });
-  }else{
-    // Bölgeler balon sayısına göre boyutlanmalı: bir halkaya kaç kutu sığdığı
-    // çevre uzunluğuna bağlı. Sabit yarıçap verince itme kuvveti taşırıyor,
-    // kuşak dağılıyordu.
-    let cekN = 0, kusN = 0;
-    G.nodes.forEach(n=>{ deg[n.id] >= ZAYIF_ESIK ? cekN++ : kusN++; });
-    const CEKIRDEK = Math.max(90, cekN*26);
-    const KUSAK    = Math.max(CEKIRDEK + 150, kusN*26);
-    bandSinir = (CEKIRDEK + KUSAK)/2;               // iki bölge arasındaki boşluk
-    const aralik = Math.max(1, max - ZAYIF_ESIK);
-    G.nodes.forEach(n=>{
-      const d = deg[n.id];
-      t[n.id] = d >= ZAYIF_ESIK
-        ? (1 - (d - ZAYIF_ESIK)/aralik) * CEKIRDEK  // bağlantılı çekirdek
-        : KUSAK + (ZAYIF_ESIK-1-d) * 28;            // 2 → içte, 0 → en dışta
-    });
-  }
+  core.forEach(n=>{ t[n.id] = (1 - deg[n.id]/(max||1)) * R; });
   radCache = t; radVer = edgeVer;
   return t;
 }
-// kenar kuşağındaki (tamamlanmamış) fikirler
-const zayifMi = id => enCokDeg >= ZAYIF_ESIK && degrees()[id] < ZAYIF_ESIK;
-// balonları hedef halkalarına göre baştan yerleştir (altın açı = düzgün dağılım)
+
+// zayıf düğümleri dairenin ALTINA sabit bir sıra/satır halinde diz —
+// fiziğe hiç girmezler, konumları burada hesaplanıp doğrudan atanır
+let gridCache = null, gridVer = -1, weakStartY = 0;
+function weakGridPlace(){
+  if(gridCache && gridVer === edgeVer) return gridCache;
+  const deg = degrees();
+  const weak = G.nodes.filter(n=>isWeak(n.id))
+    .sort((a,b)=> deg[b.id]-deg[a.id] || a.title.localeCompare(b.title,"tr"));
+  if(!weak.length){ weakStartY=0; gridCache=true; gridVer=edgeVer; return true; }
+  const rowW = 720, gap = 12, rowGap = 12;
+  const coreR = radialTargets(); // önce çekirdek yarıçapını hesapla ki üstte kalsın
+  let maxCoreR = 0;
+  G.nodes.forEach(n=>{ if(!isWeak(n.id)) maxCoreR = Math.max(maxCoreR, coreR[n.id]||0); });
+  const startY = maxCoreR + 90;
+  weakStartY = startY;
+  let x=0, y=0, rowH=0, row=[];
+  const rows=[row];
+  weak.forEach(n=>{
+    const w=(n.w||120)+gap;
+    if(x+w>rowW && row.length){ x=0; y+=rowH+rowGap; rowH=0; row=[]; rows.push(row); }
+    row.push(n); n._gx = x + (n.w||120)/2; n._gy = startY + y;
+    x += w; rowH=Math.max(rowH, n.h||44);
+  });
+  rows.forEach(r=>{
+    const w = r.length ? (r[r.length-1]._gx + (r[r.length-1].w||120)/2) : 0;
+    r.forEach(n=>{ n._gx -= w/2; });          // satırı yatayda ortala
+  });
+  gridCache = true; gridVer = edgeVer;
+  return true;
+}
+
+// balonları hedef konumlarına baştan yerleştir (altın açı = düzgün dağılım)
 function seedRadial(){
   const tR = radialTargets(), deg = degrees();
+  weakGridPlace();
   [...G.nodes].sort((a,b)=>deg[b.id]-deg[a.id]).forEach((n,i)=>{
-    n.pinned = false;
+    n.pinned = false; n.vx = n.vy = 0;
+    if(isWeak(n.id)){ n.x=n._gx; n.y=n._gy; return; }
     const ang = i*2.3999632, r = tR[n.id];
     n.x = Math.cos(ang)*r + (Math.random()-0.5)*20;
     n.y = Math.sin(ang)*r + (Math.random()-0.5)*20;
-    n.vx = n.vy = 0;
   });
 }
 
@@ -1341,34 +1354,32 @@ function mTick(){
     dx/=d; dy/=d;
     a.vx-=dx*f*alpha; a.vy-=dy*f*alpha; b.vx+=dx*f*alpha; b.vy+=dy*f*alpha;
   }
-  radialTargets();                    // enCokDeg/bandSinir tazelensin (önbellekli)
+  radialTargets(); weakGridPlace();     // önbellekli, ucuz
   mEdges().forEach(e=>{
+    if(isWeak(e.a.id) || isWeak(e.b.id)) return;   // zayıf uç sabit — yay gereksiz
     const st = e.kind==="manual"?3 : e.kind==="chain"?3 : e.shared.length;
-    let rest = Math.max(100, 190-st*22), k = 0.012;   // taban 70→100: çekirdek düğümler üst üste binmesin
-    // kuşak ↔ çekirdek bağı kuşaktakini içeri çekmesin: uzun ve gevşek yay
-    if(zayifMi(e.a.id) !== zayifMi(e.b.id)){ rest += 140; k = 0.0015; }
+    const rest = Math.max(100, 190-st*22), k = 0.012;
     let dx=e.b.x-e.a.x, dy=e.b.y-e.a.y, d=Math.hypot(dx,dy)||0.01;
     const f=(d-rest)*k*alpha; dx/=d; dy/=d;
     e.a.vx+=dx*f; e.a.vy+=dy*f; e.b.vx-=dx*f; e.b.vy-=dy*f;
   });
-  // aynı sektör hafifçe kümelensin — zayıf tutuldu ki halka dizilimini bozmasın
+  // aynı sektör hafifçe kümelensin (sadece çekirdek)
   const cen={};
-  ns.forEach(n=>{ const k=n.nsector; if(!k) return;
+  ns.forEach(n=>{ if(isWeak(n.id)) return; const k=n.nsector; if(!k) return;
     (cen[k]=cen[k]||{x:0,y:0,c:0}); cen[k].x+=n.x; cen[k].y+=n.y; cen[k].c++; });
-  ns.forEach(n=>{ const k=n.nsector; if(!k||!cen[k]||cen[k].c<2) return;
-    if(zayifMi(n.id)) return;          // kuşaktakini sektör merkezi içeri çekmesin
+  ns.forEach(n=>{ if(isWeak(n.id)) return; const k=n.nsector; if(!k||!cen[k]||cen[k].c<2) return;
     n.vx+=(cen[k].x/cen[k].c-n.x)*0.0025*alpha; n.vy+=(cen[k].y/cen[k].c-n.y)*0.0025*alpha; });
 
-  // halka çekimi: çok bağlantılı merkeze, az bağlantılı dışarı
+  // halka çekimi: çok bağlantılı merkeze (sadece çekirdek — zayıf sabit sırada)
   const tR = radialTargets();
   ns.forEach(n=>{
+    if(isWeak(n.id)) return;
     const d = Math.hypot(n.x, n.y) || 0.01;
-    // kuşak sıkı dursun diye oradakiler daha güçlü çekilir
-    const kk = zayifMi(n.id) ? 0.06 : 0.035;
-    const pull = (tR[n.id] - d) * kk * alpha;      // d > hedef ise içeri, küçükse dışarı
+    const pull = (tR[n.id] - d) * 0.035 * alpha;
     n.vx += (n.x/d)*pull; n.vy += (n.y/d)*pull;
   });
   ns.forEach(n=>{
+    if(isWeak(n.id) && !n.pinned){ n.x=n._gx; n.y=n._gy; n.vx=n.vy=0; return; }   // sabit sıra
     if(n.pinned || n===dragN){ n.vx=n.vy=0; return; }
     n.vx*=0.82; n.vy*=0.82;
     n.x+=Math.max(-40,Math.min(40,n.vx));
@@ -1460,17 +1471,21 @@ function mDraw(){
     }
   });
 
-  // çekirdek ile kenar kuşağını ayıran soluk halka
-  if(bandSinir > 0){
-    mx2.beginPath(); mx2.arc(0,0,bandSinir,0,Math.PI*2);
-    mx2.strokeStyle="rgb("+MC.edge+")"; mx2.globalAlpha=.13; mx2.lineWidth=1;
+  // çekirdek ile alttaki sabit sıra arasını ayıran çizgi + başlık
+  if(weakStartY > 0){
+    const sepY = weakStartY - 55, halfW = 380;
+    mx2.beginPath(); mx2.moveTo(-halfW,sepY); mx2.lineTo(halfW,sepY);
+    mx2.strokeStyle="rgb("+MC.edge+")"; mx2.globalAlpha=.18; mx2.lineWidth=1;
     mx2.setLineDash([7,9]); mx2.stroke(); mx2.setLineDash([]); mx2.globalAlpha=1;
+    mx2.font="10.5px system-ui,sans-serif"; mx2.fillStyle=MC.dim;
+    mx2.textAlign="center"; mx2.textBaseline="middle";
+    mx2.fillText("2 ve altı bağlantısı olanlar — henüz tamamlanmamış", 0, sepY-16);
   }
 
   G.nodes.forEach(n=>{
     const col=sectorColor(n.sector), isSel=n.id===mSel;
-    const zayif = zayifMi(n.id);
-    mx2.globalAlpha = mDim(n) ? 0.2 : (zayif ? 0.72 : 1);
+    const zayif = isWeak(n.id);
+    mx2.globalAlpha = mDim(n) ? 0.2 : 1;   // artık soluklaştırma yok — sabit sırada zaten okunaklı
     mx2.save();
     mx2.shadowColor="rgba(0,0,0,.25)"; mx2.shadowBlur=8; mx2.shadowOffsetY=2;
     mx2.fillStyle=MC.panel;
