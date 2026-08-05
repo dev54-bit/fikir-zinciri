@@ -373,8 +373,8 @@
   <aside id="m-left">
     <h1>Fikir Bağlantıları</h1>
     <div class="sub">Aynı etiketi paylaşan fikirler kendiliğinden bağlanır.
-      Çok bağlantılı fikirler ortada toplanır; <b>2 ve altı bağlantısı olanlar</b>
-      dış kuşağa, kesikli çerçeveyle ayrılır — henüz tamamlanmamış olanlar onlar.
+      Çok bağlantılı fikirler ortada toplanır; <b>hiçbir bağlantısı olmayanlar</b>
+      altta ayrı bir sırada, kesikli çerçeveyle bekler — ortak etiket verince daireye girerler.
       Balondaki rengi rozet metnin <span style="color:#f7768e;font-weight:600">NEDEN</span>,
       <span style="color:#e0af68;font-weight:600">SONUÇ</span> veya
       <span style="color:#9ece6a;font-weight:600">ÇÖZÜM</span> kutusundan geldiğini gösterir.</div>
@@ -1108,7 +1108,7 @@ function degrees(){
   degCache = m; degVer = edgeVer;
   return m;
 }
-const ZAYIF_ESIK = 3;        // 3'ten az bağlantı = zayıf, daireye alınmaz
+const ZAYIF_ESIK = 1;        // sadece HİÇ bağlantısı olmayan daire dışında kalır
 // zayıf fikirler artık daire fiziğine hiç girmiyor — üstte üzerinden çizgi
 // geçip okunmaz hale gelmesinler diye ayrı, sabit bir sıraya kondu.
 const isWeak = id => degrees()[id] < ZAYIF_ESIK;
@@ -1131,24 +1131,19 @@ function radialTargets(){
 // zayıf düğümleri dairenin ALTINA sabit bir sıra/satır halinde diz —
 // fiziğe hiç girmezler, konumları burada hesaplanıp doğrudan atanır
 let gridCache = null, gridVer = -1, weakStartY = 0;
-function weakGridPlace(){
-  if(gridCache && gridVer === edgeVer) return gridCache;
+// x konumları ve satır sırası sabit (edgeVer'e bağlı önbellek)
+function weakGridLayout(){
+  if(gridCache && gridVer === edgeVer) return;
   const deg = degrees();
   const weak = G.nodes.filter(n=>isWeak(n.id))
     .sort((a,b)=> deg[b.id]-deg[a.id] || a.title.localeCompare(b.title,"tr"));
-  if(!weak.length){ weakStartY=0; gridCache=true; gridVer=edgeVer; return true; }
   const rowW = 720, gap = 12, rowGap = 12;
-  const coreR = radialTargets(); // önce çekirdek yarıçapını hesapla ki üstte kalsın
-  let maxCoreR = 0;
-  G.nodes.forEach(n=>{ if(!isWeak(n.id)) maxCoreR = Math.max(maxCoreR, coreR[n.id]||0); });
-  const startY = maxCoreR + 90;
-  weakStartY = startY;
   let x=0, y=0, rowH=0, row=[];
-  const rows=[row];
+  const rows = weak.length ? [row] : [];
   weak.forEach(n=>{
     const w=(n.w||120)+gap;
     if(x+w>rowW && row.length){ x=0; y+=rowH+rowGap; rowH=0; row=[]; rows.push(row); }
-    row.push(n); n._gx = x + (n.w||120)/2; n._gy = startY + y;
+    row.push(n); n._gx = x + (n.w||120)/2; n._gyRel = y;   // y göreli, taban her karede
     x += w; rowH=Math.max(rowH, n.h||44);
   });
   rows.forEach(r=>{
@@ -1156,20 +1151,34 @@ function weakGridPlace(){
     r.forEach(n=>{ n._gx -= w/2; });          // satırı yatayda ortala
   });
   gridCache = true; gridVer = edgeVer;
-  return true;
+}
+// Taban y'yi çekirdeğin GERÇEK alt sınırından hesapla — hedef yarıçap yetmiyor,
+// itme kuvveti düğümleri hedefin dışına taşıyor, sıra daireye giriyordu.
+function weakGridPlace(){
+  weakGridLayout();
+  let hasWeak = false, coreBottom = 0;
+  G.nodes.forEach(n=>{
+    if(isWeak(n.id)){ hasWeak = true; return; }
+    coreBottom = Math.max(coreBottom, n.y + (n.h||44)/2);
+  });
+  if(!hasWeak){ weakStartY = 0; return; }
+  weakStartY = coreBottom + 110;
+  G.nodes.forEach(n=>{ if(isWeak(n.id)) n._gy = weakStartY + (n._gyRel||0); });
 }
 
 // balonları hedef konumlarına baştan yerleştir (altın açı = düzgün dağılım)
 function seedRadial(){
   const tR = radialTargets(), deg = degrees();
-  weakGridPlace();
+  // önce çekirdek yerleşsin — sıranın tabanı onların gerçek alt sınırından çıkıyor
   [...G.nodes].sort((a,b)=>deg[b.id]-deg[a.id]).forEach((n,i)=>{
     n.pinned = false; n.vx = n.vy = 0;
-    if(isWeak(n.id)){ n.x=n._gx; n.y=n._gy; return; }
+    if(isWeak(n.id)) return;
     const ang = i*2.3999632, r = tR[n.id];
     n.x = Math.cos(ang)*r + (Math.random()-0.5)*20;
     n.y = Math.sin(ang)*r + (Math.random()-0.5)*20;
   });
+  weakGridPlace();
+  G.nodes.forEach(n=>{ if(isWeak(n.id)){ n.x=n._gx; n.y=n._gy; } });
 }
 
 let nbCache = {sel:undefined, ver:-1, set:new Set()};
@@ -1479,7 +1488,7 @@ function mDraw(){
     mx2.setLineDash([7,9]); mx2.stroke(); mx2.setLineDash([]); mx2.globalAlpha=1;
     mx2.font="10.5px system-ui,sans-serif"; mx2.fillStyle=MC.dim;
     mx2.textAlign="center"; mx2.textBaseline="middle";
-    mx2.fillText("2 ve altı bağlantısı olanlar — henüz tamamlanmamış", 0, sepY-16);
+    mx2.fillText("Hiçbir bağlantısı olmayanlar — ortak etiket ekleyince daireye girerler", 0, sepY-16);
   }
 
   G.nodes.forEach(n=>{
