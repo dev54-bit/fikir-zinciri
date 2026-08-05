@@ -1419,11 +1419,11 @@ function mDraw(){
   // seçili balonun komşuları — düğüm çerçevelerinde de kullanılıyor (önbellekli)
   const nb = neighbors();
 
-  // vurgulu bağlar en son çizilsin ki diğerlerinin altında kalmasınlar
-  const ordered = edges.filter(e=>!isFocus(e)).concat(edges.filter(isFocus));
   const drawnLabels = [];   // label-label çakışmasını önlemek için
 
-  ordered.forEach(e=>{
+  // Vurgulu bağlar DÜĞÜMLERDEN SONRA çizilir — kutuların altında kalmasınlar.
+  // Etiketleri de o zaman çizildiği için hiçbir katman üstünü örtmez.
+  const drawEdge = e => {
     const focus = isFocus(e);
     const faded = mDim(e.a)||mDim(e.b);
     let al = e.kind==="manual"?0.85 : e.kind==="chain"?0.9
@@ -1462,8 +1462,10 @@ function mDraw(){
 
     const show = e.shared.length && (focus || (mTag && e.shared.some(t=>norm(t)===mTag)));
     const cx=(e.a.x+e.b.x)/2, cy=(e.a.y+e.b.y)/2;
-    // herhangi bir düğüm (sadece bu kenarın uçları değil) label'ı örtmesin
-    const buried=G.nodes.some(n=>Math.abs(cx-n.x)<n.w/2+6 && Math.abs(cy-n.y)<n.h/2+6);
+    // odaklı kenar düğümlerden sonra çizildiği için kutu altında kalmaz;
+    // "buried" kontrolü sadece odaksızlar için gerekli
+    const buried = !focus &&
+      G.nodes.some(n=>Math.abs(cx-n.x)<n.w/2+6 && Math.abs(cy-n.y)<n.h/2+6);
     const w0=mx2.measureText(e.shared.slice(0,2).join(", ")).width+12;
     // zaten çizilmiş başka bir label'ın üstüne binmesin
     const overlapLbl = drawnLabels.some(r=>Math.abs(cx-r.x)<(w0+r.w)/2+4 && Math.abs(cy-r.y)<18);
@@ -1472,13 +1474,19 @@ function mDraw(){
       mx2.font=(focus?"600 ":"")+"11px system-ui,sans-serif";
       const w=mx2.measureText(txt).width+12;
       drawnLabels.push({x:cx,y:cy,w});
-      mx2.fillStyle=MC.panel; mx2.globalAlpha=.97;
-      rr(mx2,cx-w/2,cy-9,w,18,9); mx2.fill(); mx2.globalAlpha=1;
+      mx2.save();
+      if(focus){ mx2.shadowColor="rgba(0,0,0,.5)"; mx2.shadowBlur=8; }
+      mx2.fillStyle=MC.panel; mx2.globalAlpha=focus?1:.97;
+      rr(mx2,cx-w/2,cy-9,w,18,9); mx2.fill();
+      mx2.restore();
+      mx2.globalAlpha=1;
       mx2.strokeStyle=col; mx2.lineWidth=focus?1.5:1; mx2.stroke();
       mx2.fillStyle = (e.kind==="tag" && !focus) ? MC.dim : col;
       mx2.textAlign="center"; mx2.textBaseline="middle"; mx2.fillText(txt,cx,cy);
     }
-  });
+  };
+
+  edges.filter(e=>!isFocus(e)).forEach(drawEdge);   // arka plan bağları
 
   // çekirdek ile alttaki sabit sıra arasını ayıran çizgi + başlık
   if(weakStartY > 0){
@@ -1537,6 +1545,10 @@ function mDraw(){
     }
     mx2.globalAlpha=1;
   });
+
+  // seçili bağ + etiketi en üstte: hiçbir balon üzerini örtmesin
+  edges.filter(isFocus).forEach(drawEdge);
+
   mx2.restore();
 }
 
