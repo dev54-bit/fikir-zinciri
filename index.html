@@ -374,7 +374,10 @@
     <h1>Fikir Bağlantıları</h1>
     <div class="sub">Aynı etiketi paylaşan fikirler kendiliğinden bağlanır.
       Çok bağlantılı fikirler ortada toplanır; <b>2 ve altı bağlantısı olanlar</b>
-      dış kuşağa, kesikli çerçeveyle ayrılır — henüz tamamlanmamış olanlar onlar.</div>
+      dış kuşağa, kesikli çerçeveyle ayrılır — henüz tamamlanmamış olanlar onlar.
+      Balondaki rengi rozet metnin <span style="color:#f7768e;font-weight:600">NEDEN</span>,
+      <span style="color:#e0af68;font-weight:600">SONUÇ</span> veya
+      <span style="color:#9ece6a;font-weight:600">ÇÖZÜM</span> kutusundan geldiğini gösterir.</div>
 
     <button class="primary" id="m-back" style="width:100%">← Zincir görünümüne dön</button>
 
@@ -1040,6 +1043,9 @@ window.addEventListener("keydown", e=>{
    localStorage'ı paylaşmadığı için harita zincirin verisini göremiyordu. */
 const PALETTE = ["#7aa2f7","#f7768e","#9ece6a","#e0af68","#bb9af7","#2ac3de","#ff9e64","#41a6b5","#c0caf5","#d19a66"];
 const CHAIN_COL = "#e0af68";
+// balon metninin hangi kutudan geldiğini gösteren renk/etiket — zincir görünümüyle aynı kod
+const KIND_COL   = {cause:"#f7768e", effect:"#e0af68", solution:"#9ece6a"};
+const KIND_LABEL = {cause:"NEDEN",   effect:"SONUÇ",   solution:"ÇÖZÜM"};
 
 function rr(c,x,y,w,h,r){
   c.beginPath();
@@ -1068,9 +1074,12 @@ function mColors(){
 
 // Balonun adı: önce sonuç, sonra çözüm, sonra neden.
 // Doldurulmamış şablon soruları ("… ne yaşıyor?") isim olamaz — onları atla.
+// balon metnini VE hangi kutudan geldiğini birlikte döndürür — renk kodu bu bilgiye dayanır
 function labelOf(it){
-  const c = [it.effect, it.solution, it.cause].map(t=>(t||"").trim()).filter(Boolean);
-  return c.find(t=>!/\?$/.test(t)) || c[0] || "adsız";
+  const c = [["effect",it.effect], ["solution",it.solution], ["cause",it.cause]]
+    .map(([k,t])=>[k,(t||"").trim()]).filter(([,t])=>t);
+  const secilen = c.find(([,t])=>!/\?$/.test(t)) || c[0];
+  return secilen ? {text:secilen[1], kind:secilen[0]} : {text:"adsız", kind:null};
 }
 
 /* Kenar listesi konuma bağlı değil — sadece etiket/sektör/bağlantı değişince
@@ -1170,9 +1179,10 @@ function buildNodes(){
   G.nodes = S.items.map((it,i)=>{
     const p = pos[it.id] || old[it.id] || {};
     const ang = i*2.3999632, rad = 70 + 30*Math.sqrt(i);
+    const lbl = labelOf(it);
     return {
       id: it.id,
-      title: labelOf(it),
+      title: lbl.text, kind: lbl.kind,     // kind: "cause" | "effect" | "solution" | null
       cause: it.cause||"", effect: it.effect||"", solution: it.solution||"",
       note: it.note||"", tags: it.tags||[], sector: it.sector||"",
       x: p.x !== undefined ? p.x : Math.cos(ang)*rad,
@@ -1287,7 +1297,7 @@ function measureN(n){
     n.tagText=t; w=Math.max(w,mx2.measureText(t).width);
   }
   n.w=Math.max(96,Math.min(178,w+26));
-  n.h=n.lines.length*17+16+(n.tagText?13:0);
+  n.h=n.lines.length*17+16+(n.tagText?13:0)+(n.kind?15:0);
   n.r=Math.hypot(n.w,n.h)/2;
 }
 const measureAllN = ()=> G.nodes.forEach(measureN);
@@ -1457,9 +1467,16 @@ function mDraw(){
     mx2.fillStyle=col; mx2.fillRect(n.x-n.w/2,n.y-n.h/2,4,n.h);
     mx2.restore();
 
-    mx2.fillStyle=MC.text; mx2.font="600 13px system-ui,-apple-system,sans-serif";
     mx2.textAlign="center"; mx2.textBaseline="middle";
-    const top=n.y-n.h/2+16;
+    let top=n.y-n.h/2+16;
+    if(n.kind){
+      // balondaki metin neden mi, sonuç mu, çözüm mü — kaynağını renkle işaretle
+      mx2.font="700 9px system-ui,-apple-system,sans-serif";
+      mx2.fillStyle=KIND_COL[n.kind];
+      mx2.fillText(KIND_LABEL[n.kind], n.x+2, top-3);
+      top += 15;
+    }
+    mx2.fillStyle=MC.text; mx2.font="600 13px system-ui,-apple-system,sans-serif";
     n.lines.forEach((l,i)=>mx2.fillText(l,n.x+2,top+i*17));
     if(n.tagText){
       mx2.font="10.5px system-ui,sans-serif"; mx2.fillStyle=MC.dim;
@@ -1605,7 +1622,9 @@ function mRenderList(){
     (n.tags||[]).some(t=>norm(t).includes(q))||norm(n.sector).includes(q));
   $("#m-list").innerHTML = list.length ? list.map(n=>
     '<div class="mcard'+(n.id===mSel?' sel':'')+'" data-n="'+n.id+'">'+
-    '<div class="t"><span class="dot" style="background:'+sectorColor(n.sector)+'"></span>'+esc(n.title)+'</div>'+
+    '<div class="t"><span class="dot" style="background:'+sectorColor(n.sector)+'"></span>'+
+      (n.kind?'<span style="color:'+KIND_COL[n.kind]+';font-size:9px;font-weight:700;flex:none">'+KIND_LABEL[n.kind]+'</span>':'')+
+      '<span>'+esc(n.title)+'</span></div>'+
     '<div class="m">'+esc(n.sector||"sektörsüz")+((n.tags||[]).length?" · "+esc(n.tags.join(", ")):"")+'</div>'+
     '</div>').join("") : '<div class="empty">Kayıt yok.</div>';
 }
