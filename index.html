@@ -1317,15 +1317,15 @@ function mTick(){
   for(let i=0;i<ns.length;i++) for(let j=i+1;j<ns.length;j++){
     const a=ns[i],b=ns[j];
     let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||0.01;
-    const min=(a.r+b.r)*0.95;
-    const f=(7000/(d*d))+(d<min?(min-d)*0.35:0);
+    const min=(a.r+b.r)*1.15;               // eskisi 0.95 — çok bağlantılı çekirdek üst üste biniyordu
+    const f=(11000/(d*d))+(d<min?(min-d)*0.6:0);
     dx/=d; dy/=d;
     a.vx-=dx*f*alpha; a.vy-=dy*f*alpha; b.vx+=dx*f*alpha; b.vy+=dy*f*alpha;
   }
   radialTargets();                    // enCokDeg/bandSinir tazelensin (önbellekli)
   mEdges().forEach(e=>{
     const st = e.kind==="manual"?3 : e.kind==="chain"?3 : e.shared.length;
-    let rest = Math.max(70, 175-st*22), k = 0.012;
+    let rest = Math.max(100, 190-st*22), k = 0.012;   // taban 70→100: çekirdek düğümler üst üste binmesin
     // kuşak ↔ çekirdek bağı kuşaktakini içeri çekmesin: uzun ve gevşek yay
     if(zayifMi(e.a.id) !== zayifMi(e.b.id)){ rest += 140; k = 0.0015; }
     let dx=e.b.x-e.a.x, dy=e.b.y-e.a.y, d=Math.hypot(dx,dy)||0.01;
@@ -1382,6 +1382,7 @@ function mDraw(){
 
   // vurgulu bağlar en son çizilsin ki diğerlerinin altında kalmasınlar
   const ordered = edges.filter(e=>!isFocus(e)).concat(edges.filter(isFocus));
+  const drawnLabels = [];   // label-label çakışmasını önlemek için
 
   ordered.forEach(e=>{
     const focus = isFocus(e);
@@ -1422,11 +1423,16 @@ function mDraw(){
 
     const show = e.shared.length && (focus || (mTag && e.shared.some(t=>norm(t)===mTag)));
     const cx=(e.a.x+e.b.x)/2, cy=(e.a.y+e.b.y)/2;
-    const buried=[e.a,e.b].some(n=>Math.abs(cx-n.x)<n.w/2+6 && Math.abs(cy-n.y)<n.h/2+6);
-    if(show && view.k>0.5 && !buried){
+    // herhangi bir düğüm (sadece bu kenarın uçları değil) label'ı örtmesin
+    const buried=G.nodes.some(n=>Math.abs(cx-n.x)<n.w/2+6 && Math.abs(cy-n.y)<n.h/2+6);
+    const w0=mx2.measureText(e.shared.slice(0,2).join(", ")).width+12;
+    // zaten çizilmiş başka bir label'ın üstüne binmesin
+    const overlapLbl = drawnLabels.some(r=>Math.abs(cx-r.x)<(w0+r.w)/2+4 && Math.abs(cy-r.y)<18);
+    if(show && view.k>0.5 && !buried && !overlapLbl){
       const txt=e.shared.slice(0,2).join(", ");
       mx2.font=(focus?"600 ":"")+"11px system-ui,sans-serif";
       const w=mx2.measureText(txt).width+12;
+      drawnLabels.push({x:cx,y:cy,w});
       mx2.fillStyle=MC.panel; mx2.globalAlpha=.97;
       rr(mx2,cx-w/2,cy-9,w,18,9); mx2.fill(); mx2.globalAlpha=1;
       mx2.strokeStyle=col; mx2.lineWidth=focus?1.5:1; mx2.stroke();
