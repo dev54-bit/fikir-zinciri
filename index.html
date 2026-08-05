@@ -1063,7 +1063,7 @@ function sectorColor(x){
 
 const cvv = $("#m-cv"), mx2 = cvv.getContext("2d");
 let G = {nodes:[], links:[]};
-let mSel=null, mTag=null, mSearch="", linkFrom=null, sectorEdges=false;
+let mSel=null, mSelEdge=null, mTag=null, mSearch="", linkFrom=null, sectorEdges=false;
 let view={x:0,y:0,k:1}, alpha=1, MW=0, MH=0, MDPR=1, MC={}, rafId=null, mapOn=false;
 
 function mColors(){
@@ -1245,6 +1245,25 @@ function mEdges(){
   if(!edgeCache) edgeCache = tagEdges().concat(graphChainEdges(), mLinkEdges());
   return edgeCache;
 }
+// kenar nesneleri her yeniden hesapta yeniden kuruluyor — kalıcı kimlik için anahtar lazım
+function edgeKey(e){
+  return e.kind==="chain" ? "chain|"+e.a.id+">"+e.b.id
+       : e.kind+"|"+[e.a.id,e.b.id].sort().join("-");
+}
+// tıklanan noktaya en yakın kenar — eşiği ekran pikseli, dünya birimine çevrilir
+function edgeAt(wx,wy){
+  const thr = 8/view.k;
+  let best=null, bestD=thr;
+  mEdges().forEach(e=>{
+    const ax=e.a.x, ay=e.a.y, bx=e.b.x, by=e.b.y;
+    const dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy || 1e-6;
+    let t=((wx-ax)*dx+(wy-ay)*dy)/len2; t=Math.max(0,Math.min(1,t));
+    const px=ax+t*dx, py=ay+t*dy;
+    const d=Math.hypot(wx-px, wy-py);
+    if(d<bestD){ bestD=d; best=e; }
+  });
+  return best;
+}
 
 function mClusters(){
   const par={}, find=x=>par[x]===x?x:(par[x]=find(par[x]));
@@ -1375,7 +1394,7 @@ function mDraw(){
   mx2.save(); mx2.translate(view.x,view.y); mx2.scale(view.k,view.k);
 
   const edges = mEdges();
-  const isFocus = e => !!mSel && (e.a.id===mSel || e.b.id===mSel);
+  const isFocus = e => (!!mSel && (e.a.id===mSel || e.b.id===mSel)) || (!!mSelEdge && edgeKey(e)===mSelEdge);
 
   // seçili balonun komşuları — düğüm çerçevelerinde de kullanılıyor (önbellekli)
   const nb = neighbors();
@@ -1554,8 +1573,14 @@ cvv.addEventListener("pointerdown", e=>{
   }
   lastTap = {t:now, id:n?n.id:null};
 
-  if(n){ dragN=n; mSel=n.id; cvv.classList.add("grabbing"); mRender(); }
-  else { panning=true; cvv.classList.add("grabbing"); }
+  if(n){
+    dragN=n; mSel=n.id; mSelEdge=null; cvv.classList.add("grabbing"); mRender();
+  }else{
+    const w = toW(p.x,p.y);
+    const eg = edgeAt(w.x,w.y);
+    if(eg){ mSel=null; mSelEdge=edgeKey(eg); mRender(); }   // kenar tıklandı: üst katmana al
+    else{ panning=true; cvv.classList.add("grabbing"); }
+  }
 });
 
 cvv.addEventListener("pointermove", e=>{
@@ -1587,7 +1612,7 @@ function endPointer(e){
   if(pts.size < 2) pinch = null;
   if(pts.size > 0) return;                  // hâlâ ekranda parmak var
   if(dragN && movedP){ dragN.pinned=true; savePos(); }
-  if(panning && !movedP && mSel){ mSel = null; }   // boşluğa dokunma → seçimi bırak
+  if(panning && !movedP && (mSel || mSelEdge)){ mSel=null; mSelEdge=null; }   // boşluğa dokunma → seçimi bırak
   dragN=null; panning=false; cvv.classList.remove("grabbing"); mRender();
 }
 cvv.addEventListener("pointerup", endPointer);
@@ -1787,7 +1812,7 @@ $("#m-tab-stats").onclick = ()=> sheet(acikSayfa()==="stats" ? null : "stats");
 cvv.addEventListener("pointerdown", ()=>{ if(acikSayfa()) sheet(null); }, true);
 window.addEventListener("resize", ()=>{ if(mapOn){ mResize(); } });
 window.addEventListener("keydown", e=>{
-  if(e.key==="Escape" && mapOn){ linkFrom=null; mBanner(""); mTag=null; mRender(); }
+  if(e.key==="Escape" && mapOn){ linkFrom=null; mBanner(""); mTag=null; mSelEdge=null; mRender(); }
 });
 
 /* başlat */
