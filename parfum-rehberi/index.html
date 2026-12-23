@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Koku Rehberi · Erkek Parfümleri (Prototip)</title>
+<meta name="claude:search" content="Erkek parfümleri için koku rehberi prototipi. 142 parfüm koku ailesine göre gruplanır; mevsim, saat ve yoğunluğa göre filtrelenir, 4 soruluk testle öneri alınır ve üç parfüm yan yana karşılaştırılır. Renkli kartlardan oluşan parfüm kataloğu.">
 <style>
 :root{
   --bg:#f7f5f1; --panel:#fff; --text:#1d1b18; --dim:#6f6a62; --line:#e7e2da; --ink:#141210;
@@ -63,6 +64,11 @@ section.group{margin:26px 0}
 .imgbox img{width:100%;height:100%;object-fit:cover;display:block}
 .imgbox .tag{position:absolute;left:8px;top:8px;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;box-shadow:0 2px 6px #0003}
 .imgbox .badge{position:absolute;right:8px;top:8px;background:#fff;color:var(--ink);font-size:11px;font-weight:700;padding:4px 8px;border-radius:99px;box-shadow:0 2px 6px #0002}
+.art{aspect-ratio:5/4;container-type:inline-size;background:radial-gradient(circle at 35% 45%,color-mix(in srgb,var(--c) 18%,#fff),color-mix(in srgb,var(--c) 60%,#fff))}
+.imgbox.art img{position:absolute;right:8px;bottom:8px;width:34%;height:auto;border-radius:8px;border:2px solid #fff}
+.big span{position:absolute;line-height:1;font-size:36cqw;left:8%;top:27%}
+.big span:nth-child(2){font-size:23cqw;left:50%;top:19%}
+.big span:nth-child(3){font-size:17cqw;left:42%;top:55%}
 .body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:8px;flex:1}
 .name{font-weight:750;font-size:15.5px;line-height:1.2}
 .insp{font-size:12px;color:var(--dim)}
@@ -111,7 +117,7 @@ section.group{margin:26px 0}
 .why{font-size:12px;color:#2c6e2c;background:#ecf6e8;border-radius:8px;padding:5px 8px}
 
 /* compare */
-.tray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 8px 8px 18px;display:none;gap:10px;align-items:center;z-index:15;box-shadow:0 10px 30px #0004}
+.tray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 8px 8px 18px;display:none;gap:10px;align-items:center;z-index:25;box-shadow:0 10px 30px #0004}
 .tray.show{display:flex}
 .tray button{border:0;border-radius:99px;padding:8px 14px;font-weight:650}
 .ctab{width:100%;border-collapse:collapse;font-size:14px}
@@ -190,6 +196,7 @@ const SEASON={Y:"☀️ Yaz",K:"❄️ Kış",D:"🔄 4 mevsim"};
 const WHEN={G:"🌤 Gündüz",A:"🌙 Akşam",H:"🕐 Her saat"};
 const PWN={1:"Hafif",2:"Orta",3:"Güçlü"};
 const NE=[["misket","🍋"],["limon","🍋"],["bergamot","🍋"],["narenciye","🍊"],["greyfurt","🍊"],["portakal","🍊"],["mandalina","🍊"],["neroli","🌼"],["deniz","🌊"],["su","💧"],["yosun","🌿"],["nane","🌿"],["fesleğen","🌿"],["yeşil","🌿"],["biberiye","🌿"],["ada çayı","🌿"],["defne","🌿"],["lavanta","💜"],["menekşe","💜"],["iris","💜"],["vanilya","🍦"],["krema","🍦"],["süt","🥛"],["amber","🟠"],["tütün","🍂"],["deri","🧥"],["süet","🧥"],["ud","🪵"],["sandal","🪵"],["odunsu","🪵"],["abanoz","🪵"],["huş","🌳"],["sedir","🌲"],["vetiver","🌾"],["paçuli","🍃"],["tarçın","🌶️"],["karabiber","🌶️"],["biber","🌶️"],["kakule","🌶️"],["safran","🌶️"],["baharat","🌶️"],["zencefil","🫚"],["ananas","🍍"],["elma","🍏"],["armut","🍐"],["şeftali","🍑"],["kiraz","🍒"],["frenk","🫐"],["çarkıfelek","🥭"],["mango","🥭"],["hindistan","🥥"],["incir","🍈"],["meyve","🍇"],["gül","🌹"],["hibiskus","🌺"],["yasemin","🌼"],["sümbülteber","🌼"],["papatya","🌼"],["sardunya","🌸"],["kadife","🌸"],["çiçek","🌸"],["misk","☁️"],["pudra","☁️"],["sabun","🫧"],["ten","☁️"],["kahve","☕"],["kakao","🍫"],["çikolata","🍫"],["trüf","🍫"],["karamel","🍮"],["toffee","🍮"],["kurabiye","🍪"],["pralin","🍬"],["tatlı","🍬"],["bal","🍯"],["rom","🥃"],["konyak","🥃"],["likör","🥃"],["tonka","🫘"],["badem","🌰"],["fındık","🌰"],["kestane","🌰"],["çay","🍵"],["tütsü","🕯️"],["duman","💨"],["reçine","🕯️"],["benzoin","🕯️"],["kenevir","🌿"],["mineral","🪨"],["ambroxan","✨"],["aromatik","🌿"],["kremsi","🍦"],["zeytin","🌼"],["tuzlu","🧂"]];
+NE.sort((a,b)=>b[0].length-a[0].length);
 const ne=n=>{for(const[k,e]of NE) if(n.includes(k)) return e; return "✦"};
 const tl=v=>v.toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" TL";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -229,7 +236,7 @@ function card(p,extra=""){
   const badge=p.b?"🔥 Çok satan":p.c?"⭐ Chef'in favorisi":"";
   return `<div class="card" onclick="openDet(${p.id})">
     <div class="band" style="background:${c}"></div>
-    <div class="imgbox"><img loading="lazy" src="${p.img}" alt="${esc(p.n)}">
+    <div class="imgbox art" style="--c:${c}"><div class="big" aria-hidden="true">${[...new Set(p.no.map(ne))].map(e=>`<span>${e}</span>`).join("")}</div><img loading="lazy" src="${p.img}" alt="${esc(p.n)}">
       <span class="tag" style="background:${c}">${FAM[p.f].e} ${FAM[p.f].n}</span>
       ${badge?`<span class="badge">${badge}</span>`:""}</div>
     <div class="body">
@@ -238,7 +245,7 @@ function card(p,extra=""){
       <div class="meta"><span>${SEASON[p.s]}</span><span>${WHEN[p.w]}</span><span>${pwBars(p.pw,c)} ${PWN[p.pw]}</span>${p.ux?"<span>⚥ Unisex</span>":""}</div>
       ${extra}
       <div class="foot"><div class="price">${tl(p.p50)} <small>/ 50ml</small></div>
-        <button class="cmp ${cmp.has(p.id)?"on":""}" onclick="event.stopPropagation();toggleCmp(${p.id})">${cmp.has(p.id)?"✓ Seçildi":"+ Karşılaştır"}</button></div>
+        <button data-c="${p.id}" class="cmp ${cmp.has(p.id)?"on":""}" onclick="event.stopPropagation();toggleCmp(${p.id})">${cmp.has(p.id)?"✓ Seçildi":"+ Karşılaştır"}</button></div>
     </div></div>`;
 }
 function render(){
@@ -270,7 +277,8 @@ function render(){
 }
 function setFam(k){st.fam=st.fam===k?null:k;render();document.getElementById("list").scrollIntoView({behavior:"smooth"})}
 function resetAll(){Object.assign(st,{fam:null,s:"all",w:"all",p:"all",ux:false,q:""});document.getElementById("q").value="";render()}
-function toggleCmp(id){if(cmp.has(id))cmp.delete(id);else{if(cmp.size>=3){alert("En fazla 3 parfüm karşılaştırabilirsin.");return}cmp.add(id)}render()}
+function toggleCmp(id){if(cmp.has(id))cmp.delete(id);else{if(cmp.size>=3){document.getElementById("trayTxt").textContent="En fazla 3 parfüm seçilebilir";return}cmp.add(id)}render();
+  document.querySelectorAll(`[data-c="${id}"]`).forEach(b=>{b.classList.toggle("on",cmp.has(id));b.textContent=cmp.has(id)?"✓ Seçildi":"+ Karşılaştır"})}
 const ov=document.getElementById("ov"),M=document.getElementById("modal");
 function show(h){M.innerHTML=`<button class="x" onclick="closeOv()">✕</button>`+h;ov.classList.add("show");M.scrollTop=0;document.body.style.overflow="hidden"}
 function closeOv(){ov.classList.remove("show");document.body.style.overflow=""}
