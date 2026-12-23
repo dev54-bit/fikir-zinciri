@@ -95,7 +95,7 @@ section{padding-block:36px clamp(48px,6vw,80px)}
 .ins{color:var(--dim);font-size:15px;line-height:1.4;margin:4px 0 0}
 .why{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--red)}
 .pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;margin-top:10px;font-size:17px}.pr small{font-size:15px;color:var(--dim)}.pr em{font-style:normal;font-size:15px;color:var(--red);margin-left:auto}
-.card{display:flex;flex-direction:column}
+.card{display:flex;flex-direction:column}.card>.pr{margin-top:auto;padding-top:10px}
 .qb{position:relative;z-index:2;margin-top:auto;padding-top:14px}
 .add{display:block;width:100%;height:46px;border:1px solid #bdb5ab;text-align:center;font-size:16px;font-weight:500}
 @media(hover:hover){.add:hover{border-color:var(--ink);background:var(--soft)}}
@@ -194,15 +194,13 @@ footer p{max-width:70ch;margin:0 0 12px}
   <div class="hero"><div class="w">
     <div class="top"><b>Koku Rehberi</b><span>Prototip, öneri tasarımı</span></div>
     <div class="q"><h1>Dört soruda kokunu bul</h1><p>147 parfümden sana en yakın üçünü seçelim.</p>
-      <h2>Ne zaman kullanacaksın?</h2><div class="ans" id="ans"></div><button class="lnk to" data-go>Toptan alım yapacağım</button></div>
+      <h2>Ne zaman kullanacaksın?</h2><div class="ans" id="ans"></div></div>
     <div class="show" id="show" aria-hidden="true"></div>
   </div></div>
   <div class="w"><div class="lead"><h2>Koku ailenden başla</h2></div><div class="fams" id="fams"></div></div>
-  <div class="bulk"><div class="w"><h2>Toptan alım için listeni çıkar</h2><p>Parfümleri ve adetleri seç, listeyi tek mesajla gönder, toptan fiyat teklifini al.</p><button class="btn" data-go>Listeye başla</button></div><div class="shelf" id="shelf" aria-hidden="true"></div><div class="edge"></div></div>
   <div class="bar" id="bar"><div class="w">
     <input type="search" id="q" placeholder="Parfüm, nota ara" aria-label="Parfüm veya nota ara">
     <button id="ft" aria-expanded="false" aria-controls="sel">Filtrele</button>
-    <button id="lb">Liste</button>
     <div class="sel" id="sel">
       <label><span>Mevsim</span><select id="s"><option value="">Tüm mevsimler</option><option value="Y">Yaz</option><option value="K">Kış</option></select></label>
       <label><span>Zaman</span><select id="t"><option value="">Her saat</option><option value="G">Gündüz</option><option value="A">Akşam</option></select></label>
@@ -216,7 +214,6 @@ footer p{max-width:70ch;margin:0 0 12px}
 <footer><div class="w">
   <p>Bu sayfa bir tasarım önerisidir, mağazanın resmî sitesi değildir. Fiyatlar 23 Aralık 2026 tarihli.</p>
   <p>Notalar mağazanın ürün görsellerinden aynen alındı. Mevsim, zaman ve yoğunluk bilgileri tahminidir, mağaza tarafından onaylanmalıdır.</p>
-  <p>Görünen fiyatlar mağazanın perakende fiyatlarıdır. Toptan fiyatı ve en az alım adedini mağaza belirler.</p>
   <p>Kartlardaki şişe temsilîdir. Bazı ürünler mağazada farklı bir şişeyle gösteriliyor.</p>
 </div></footer>
 <div class="tray" id="tray" hidden><div class="w"><span id="tt" role="status"></span><button class="lnk" id="tc">Temizle</button><button class="btn" id="tg">Karşılaştır</button></div></div>
@@ -404,24 +401,7 @@ const li=n=>`<li>${ph(n)}${esc(n)}</li>`;
 const names=k=>{const t=k.map((n,i)=>i?low(n):n);return t.length>1?t.slice(0,-1).join(", ")+" ve "+t.at(-1):t[0]};
 const card=(p,why)=>`<article class="card"><button class="open" data-id="${p.id}" aria-label="${esc(p.n)}, ayrıntılar">${art(p.f,p.n,(p.k.length?`<span class="nt"><span>${p.k.map(ph).join("")}</span>${esc(names(p.k))}</span>`:""))}</button>
 <h3>${esc(p.n)}</h3>${p.i?`<p class="ins">Esinlenme: ${esc(p.i)}</p>`:""}${why?`<p class="why">${why}</p>`:""}
-<span class="pr">${tl(p.p50)} <small>50 ml</small>${p.b?`<em>Çok satan</em>`:""}</span><div class="qb" data-q="${p.id}">${qb(p.id)}</div></article>`;
-/* Toptan liste: ürün no -> {q: adet, s: 50 ya da 100 ml} */
-const KEY="koku-rehberi-liste",L=new Map();
-try{for(const [i,v] of JSON.parse(localStorage.getItem(KEY)||"[]"))if(P[i]&&v.q>0)L.set(i,{q:Math.min(9999,v.q|0),s:v.s===100?100:50})}catch{}
-function qb(i,always){const v=L.get(i);return v||always?`<div class="st"><button data-d="-1" data-n="${i}" aria-label="Azalt">−</button><input type="number" inputmode="numeric" min="0" max="9999" value="${v?v.q:0}" data-in="${i}" aria-label="${esc(P[i].n)}, adet"><button data-d="1" data-n="${i}" aria-label="Artır">+</button></div>`:`<button class="add" data-d="1" data-n="${i}">Listeye ekle</button>`}
-const total=()=>[...L.values()].reduce((a,v)=>a+v.q,0), sum=()=>[...L].reduce((a,[i,v])=>a+v.q*P[i]["p"+v.s],0);
-const totals=()=>`${total()} şişe, ${L.size} çeşit <span>Perakende karşılığı ${tl(sum())}</span>`;
-function setQ(i,q,typing){q=Math.max(0,Math.min(9999,q|0));if(q)L.set(i,{s:50,...L.get(i),q});else if(!typing)L.delete(i);else if(L.has(i))L.get(i).q=0;
-  document.querySelectorAll(`[data-q="${i}"]`).forEach(b=>{if(!(typing&&b.contains(typing)))b.innerHTML=qb(i,b.closest(".rows"))});sync()}
-function sync(){const n=total();$("lb").textContent=n?`Liste (${n})`:"Liste";$("lb").classList.toggle("on",!!n);const t=document.querySelector(".tot");if(t)t.innerHTML=totals();
-  try{localStorage.setItem(KEY,JSON.stringify([...L].filter(x=>x[1].q)))}catch{}}
-function list(){
-  for(const [i,v] of L)if(!v.q)L.delete(i);
-  if(!L.size)return show(`<div class="pad"><h2>Listen boş</h2><p class="ins" style="margin-top:12px">Parfümlerin altındaki "Listeye ekle" düğmesiyle başla.</p><button class="btn" data-go style="margin-top:28px">Parfümlere dön</button></div>`);
-  show(`<div class="pad"><h2>Toptan teklif listesi</h2><ul class="rows">${[...L].map(([i,v])=>`<li><div><b>${esc(P[i].n)}</b>${P[i].i?`<small>${esc(P[i].i)}</small>`:""}</div><select data-s="${i}" aria-label="${esc(P[i].n)}, boy"><option value="50"${v.s===50?" selected":""}>50 ml</option><option value="100"${v.s===100?" selected":""}>100 ml</option></select><div class="qb" data-q="${i}">${qb(i,1)}</div></li>`).join("")}</ul><p class="tot">${totals()}</p><div class="two"><button class="btn" data-copy>Listeyi kopyala</button><button class="btn alt" data-empty>Listeyi temizle</button></div></div>`);
-}
-const text=()=>`Merhaba, şu liste için toptan fiyat teklifi almak istiyorum:\n\n${[...L].filter(x=>x[1].q).map(([i,v])=>`${v.q} adet ${P[i].n}, ${v.s} ml`).join("\n")}\n\nToplam ${total()} şişe`;
-async function copy(b){let ok=0;try{await navigator.clipboard.writeText(text());ok=1}catch{const a=document.createElement("textarea");a.value=text();D.append(a);a.select();try{ok=document.execCommand("copy")}catch{}a.remove()}b.textContent=ok?"Kopyalandı":"Kopyalanamadı"}
+<span class="pr">${tl(p.p50)} <small>50 ml</small>${p.b?`<em>Çok satan</em>`:""}</span></article>`;
 
 function match(p){
   const s=$("s").value,t=$("t").value,g=$("p").value,q=low($("q").value.trim());
@@ -452,7 +432,7 @@ function detail(p){
   show(`<div class="det">${art(p.f,p.n)}<div class="r"><h2>${esc(p.n)}</h2><p class="ins">${p.i?`Esinlenme: ${esc(p.i)}<br>`:""}${ic(p.f)} ${esc(FAM[p.f][0])}</p>
 <p class="d">${esc(p.d)}</p><h4>Notalar</h4>${!p.no.length?"<p class=ins>Mağaza bu ürün için nota belirtmemiş.</p>":p.no.length===3?`<dl class="pyr">${p.no.map((g,i)=>`<dt>${L[i]}</dt><dd><ul class="chips">${g.map(li).join("")}</ul></dd>`).join("")}</dl>`:`<ul class="chips">${p.no.flat().map(li).join("")}</ul>`}
 <dl class="kv">${[["Mevsim",S[p.s]],["Zaman",W[p.w]],["Yoğunluk",G[p.pw]],["Kime",p.ux?"Unisex":"Erkek"],["50 ml",tl(p.p50)],["100 ml",tl(p.p100)]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
-<div class="two"><div class="qb" data-q="${p.id}">${qb(p.id)}</div><a class="btn alt" href="https://parfumchef.com/products/${encodeURIComponent(p.u)}" target="_blank" rel="noopener">Mağazada gör</a><button class="btn alt" data-c="${p.id}">Karşılaştırmaya ekle</button></div></div></div>
+<div class="two"><a class="btn alt" href="https://parfumchef.com/products/${encodeURIComponent(p.u)}" target="_blank" rel="noopener">Mağazada gör</a><button class="btn alt" data-c="${p.id}">Karşılaştırmaya ekle</button></div></div></div>
 <div class="sim"><h4>Buna benzeyenler</h4><div class="grid">${sim.map(x=>card(x)).join("")}</div></div>`);tray();
 }
 function compare(){
@@ -466,7 +446,6 @@ const Q=[["w","Ne zaman kullanacaksın?",[["G","Gündüz","İş, okul, günlük"
 let qa={},qi=0;
 const answers=o=>o.map(([v,a,b])=>`<button data-a="${v}">${esc(a)}<small>${b}</small></button>`).join("");
 $("ans").innerHTML=answers(Q[0][2]);
-$("shelf").innerHTML=P.filter(p=>p.b).concat(P.filter(p=>p.c&&!p.b)).slice(0,9).map(p=>`<span class="bot">${label(p.n)}</span>`).join("");
 $("show").innerHTML=`<span class="bot">${label("Seninki?")}</span>`;
 function quiz(){
   if(qi<Q.length){const [k,t,o]=Q[qi];return show(`<div class="pad"><p>Soru ${qi+1} / ${Q.length}</p><h2>${t}</h2>${k==="f"?`<div class="pics">${o.map(([v])=>`<button data-a="${v}">${scene(v)}${cap(v)}</button>`).join("")}</div>`:`<div class="ans">${answers(o)}</div>`}${qi?`<button class="lnk" data-back>Geri</button>`:""}</div>`,"qz")}
@@ -482,11 +461,7 @@ const toList=()=>$("bar").scrollIntoView({behavior:matchMedia("(prefers-reduced-
 document.addEventListener("click",e=>{
   if(e.target===D)return D.close();
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.d){const i=+d.n;return setQ(i,(L.get(i)?.q||0)+ +d.d)}
-  if("copy" in d)return copy(b);
-  if("empty" in d){L.clear();render();sync();return list()}
   if("go" in d){if(D.open)D.close();return toList()}
-  if(b.id==="lb")return list();
   if(d.c!==undefined){const i=+d.c;if(cmp.has(i))cmp.delete(i);else if(cmp.size===3)return tray("En fazla üç parfüm seçebilirsin");else cmp.add(i);tray()}
   else if(d.id!==undefined)detail(P[d.id]);
   else if(d.f){st.f=st.f===d.f?null:d.f;render();toList()}
@@ -503,9 +478,7 @@ document.addEventListener("click",e=>{
 });
 ["s","t","p","o","u"].forEach(i=>$(i).addEventListener("change",render));
 $("q").addEventListener("input",render);
-document.addEventListener("input",e=>{const i=e.target.dataset.in;if(i!==undefined)setQ(+i,+e.target.value,e.target)});
-document.addEventListener("change",e=>{const x=e.target.dataset;if(x.in!==undefined&&!+e.target.value)setQ(+x.in,0);if(x.s!==undefined&&L.has(+x.s)){L.get(+x.s).s=+e.target.value;sync()}});
-render();sync();
+render();
 }
 </script>
 </body>
