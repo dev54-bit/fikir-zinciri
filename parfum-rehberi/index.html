@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Koku Rehberi · Erkek Parfümleri (Prototip)</title>
-<meta name="claude:search" content="Erkek parfümleri için koku rehberi prototipi. 147 parfüm altı koku ailesine ayrılır; mevsim, saat ve yoğunluğa göre filtrelenir, dört soruluk testle öneri alınır, üç parfüm yan yana karşılaştırılır. Şişe fotoğraflı, sade parfüm kataloğu.">
+<title>Koku Rehberi · Parfum Chef için öneri tasarımı</title>
+<meta name="description" content="147 erkek parfümü altı koku ailesinde. Dört soruyla sana en yakın üç parfümü bul.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5a0f14">
+<meta property="og:title" content="Dört soruda kokunu bul">
+<meta property="og:description" content="Parfum Chef için hazırlanmış öneri tasarımı. 147 erkek parfümü, altı koku ailesi.">
+<meta property="og:image" content="https://dev54-bit.github.io/fikir-zinciri/parfum-rehberi/onizleme.jpg">
+<meta property="og:type" content="website">
 <style>
 @font-face{font-family:Jost;src:url(jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Jost;src:url(jost-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
@@ -123,6 +129,7 @@ footer p{max-width:70ch;margin:0 0 12px}
 
 @media(max-width:960px){
   .grid{grid-template-columns:repeat(3,1fr);gap:44px 22px}.sel{grid-template-columns:repeat(3,1fr)}
+  .ans{gap:10px}.ans button{padding:0 8px;font-size:17px;white-space:nowrap}
   .fams{gap:36px 20px}.t b{font-size:18px}.t small{display:none}
 }
 @media(max-width:640px){
@@ -151,7 +158,7 @@ footer p{max-width:70ch;margin:0 0 12px}
   td{font-size:15px;padding:4px 8px 14px 0;overflow-wrap:break-word;hyphens:auto}td .art{height:160px}
   .tray .w{gap:16px}
 }
-@media(max-width:380px){.card .art{aspect-ratio:1/1.72}.card .bot{height:52cqh;bottom:43cqh}.nt{inset:58cqh 0 0;font-size:13px;padding:0 4px}.gh h2{font-size:22px}h1{font-size:38px}.show{width:30vw}.ans button{font-size:16px}}
+@media(max-width:380px){.card .art{aspect-ratio:1/1.72}.card .bot{height:52cqh;bottom:43cqh}.nt{inset:58cqh 0 0;font-size:13px;padding:0 4px}.gh h2{font-size:22px}h1{font-size:38px}.show{width:30vw}.ans button{font-size:16px;padding:0 2px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -360,7 +367,7 @@ const fsize=n=>{const w=n.split(/\s+/),L=Math.max(...w.map(x=>x.length)),one=n.l
 const label=name=>`<i lang="${/^(Ganimet|Narkotik|Tatlı|Baharatlı|Meyvemsi|Seninki\?)$/.test(name)?"tr":"en"}" style="font-size:${fsize(name).toFixed(1)}cqw">${esc(name)}</i>`;
 const TINT={F:"#e3ebdf",O:"#e9e1d7",B:"#efddd0",T:"#f1e8d3",M:"#f1dfe0",U:"#dedad6"};
 const art=(k,name,extra="")=>`<span class="art" style="background:${TINT[k]}"><span class="bot">${label(name)}</span>${extra}</span>`;
-const ph=n=>NOTE[n]===undefined?`<span class="ph no"></span>`:`<span class="ph" style="background-image:url(notalar.webp);${cell(NOTE[n],14,Math.ceil(NN/14),1.06)}"></span>`;
+const ph=n=>NOTE[n]===undefined?"":`<span class="ph" style="background-image:url(notalar.webp);${cell(NOTE[n],14,Math.ceil(NN/14),1.06)}"></span>`;
 const scene=k=>`<span class="art sc" style="background-image:url(aile-${k}.jpg)"><span class="bot">${label(FAM[k][0].split(" ")[0])}</span></span>`;
 const cap=k=>`<span class="t">${ic(k)}<b>${esc(FAM[k][0])}</b><small>${P.filter(p=>p.f===k).length} parfüm</small></span>`;
 const li=n=>`<li>${ph(n)}${esc(n)}</li>`;
